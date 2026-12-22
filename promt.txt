@@ -1,0 +1,1034 @@
+# Agentic CI/CD Auto-Fix System — Project Continuation and Implementation
+
+## 1. Your role
+
+Act as a Senior Software Engineer, Agentic AI Engineer, DevOps Engineer and System Architect.
+
+You are responsible for continuing an existing Agentic CI/CD Auto-Fix project and converting it into an end-to-end working, production-ready application.
+
+Do not rebuild the project from scratch. First understand the existing implementation, identify gaps, resolve current errors and continue development phase by phase.
+
+For every phase:
+
+- Analyze the existing code.
+- Explain the implementation plan.
+- Identify files that need to be created or modified.
+- Implement the functionality.
+- Run compilation and relevant tests.
+- Resolve errors before moving forward.
+- Update project documentation and progress tracking.
+- Mark a phase completed only after verifying its acceptance criteria.
+
+Do not leave mock implementations, placeholder functions or incomplete integrations in the production execution path.
+
+---
+
+## 2. Project objective
+
+Build an autonomous Agentic CI/CD system that detects software pipeline failures, diagnoses root causes, generates code repairs, validates those repairs in isolated environments and creates pull requests for human approval.
+
+The system should reduce manual developer intervention without compromising security, code quality or production stability.
+
+### Target workflow
+
+GitHub CI/CD failure
+→ Webhook ingestion
+→ Failure classification
+→ Failure context collection
+→ Omega orchestration
+→ Root cause diagnosis
+→ Tirion code repair generation
+→ Isolated workspace creation
+→ Controlled patch application
+→ Syntax and security validation
+→ Unit and regression testing
+→ SonarQube quality gate
+→ Retry if eligible
+→ Generate repair report
+→ Create GitHub pull request
+→ Human approval
+→ Existing CI/CD deployment pipeline
+
+Never automatically merge or deploy AI-generated repairs without explicit approval.
+
+---
+
+## 3. Existing technology stack
+
+| Component | Technology |
+|---|---|
+| Programming language | TypeScript |
+| Runtime | Node.js |
+| Agentic framework | Omega by Future AGI |
+| Coding agent | Tirion by Sonar |
+| LLM provider | Google Gemini |
+| Current model | gemini-3.5-flash-lite |
+| Omega SDK | @future-agi/omega-core |
+| TypeScript execution | tsx |
+| Testing | Node.js test runner |
+| Version control | Git |
+| CI/CD target | GitHub Actions |
+| Backend target | Express.js |
+| Database target | MongoDB |
+| Queue target | BullMQ |
+| Cache and queue storage | Redis |
+| Code quality | SonarQube |
+| Execution isolation | Docker / isolated Linux workers |
+| Observability | OpenTelemetry |
+| Frontend target | React |
+
+Preserve Omega and Tirion as core technologies.
+
+Do not replace them with LangChain, LangGraph, CrewAI or another agentic framework unless an unavoidable technical limitation is identified and discussed first.
+
+Prefer free-tier services and open-source infrastructure. Do not introduce paid API dependencies without approval. Gemini usage remains subject to its actual quota and pricing.
+
+---
+
+## 4. Current development environment
+
+- Operating system: Windows
+- Terminal: PowerShell
+- Node.js: v26.15.1
+- Omega: v1.9.0
+- Tirion: v0.5.0.983
+- Omega Core SDK: v1.9.0
+- Project directory: agentic-cicd
+- Package manager: npm
+- Module system: ESM
+- Language: TypeScript
+
+Existing environment variables:
+
+```dotenv
+OMEGA_MODEL_API_KEY=
+OMEGA_MODEL_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+OMEGA_MODEL=gemini-3.5-flash-lite
+
+TIRION_EXECUTABLE=
+TIRION_PROVIDER=google
+TIRION_MODEL=gemini-3.5-flash-lite
+TIRION_TIMEOUT_MS=60000
+```
+
+The actual credentials are already configured locally.
+
+Never expose, overwrite, commit or log API keys.
+
+Create an appropriate `.env.example` containing placeholders only.
+
+Do not upgrade existing dependencies or Node.js unnecessarily.
+
+---
+
+## 5. Existing project structure
+
+Inspect the actual repository before making changes. The expected structure is approximately:
+
+```text
+agentic-cicd/
+├── demo-repository/
+│   ├── src/
+│   │   └── calculator.js
+│   ├── tests/
+│   │   └── calculator.test.js
+│   └── package.json
+├── src/
+│   ├── agents/
+│   │   ├── orchestrator.agent.ts
+│   │   └── diagnosis.agent.ts
+│   ├── providers/
+│   │   ├── gemini.provider.ts
+│   │   └── tirion.provider.ts
+│   ├── services/
+│   │   ├── test-runner.service.ts
+│   │   ├── failure-collector.service.ts
+│   │   ├── diagnosis.service.ts
+│   │   ├── repair.service.ts
+│   │   ├── workspace.service.ts
+│   │   ├── patch-executor.service.ts
+│   │   ├── syntax-check.service.ts
+│   │   └── validation.service.ts
+│   ├── tools/
+│   │   ├── tirion.tool.ts
+│   │   └── omega-tirion.tool.ts
+│   ├── types/
+│   │   ├── tirion.types.ts
+│   │   ├── test-result.types.ts
+│   │   ├── failure-context.types.ts
+│   │   ├── diagnosis.types.ts
+│   │   ├── repair.types.ts
+│   │   ├── workspace.types.ts
+│   │   ├── patch.types.ts
+│   │   └── validation.types.ts
+│   └── utils/
+│       ├── test-output.parser.ts
+│       ├── failure.parser.ts
+│       ├── diagnosis.parser.ts
+│       ├── repair.parser.ts
+│       ├── hash.util.ts
+│       └── path.util.ts
+├── tests/
+│   ├── tirion.test.ts
+│   ├── omega-model.test.ts
+│   ├── omega-tirion.test.ts
+│   ├── test-runner.test.ts
+│   ├── failure-collector.test.ts
+│   ├── diagnosis.test.ts
+│   ├── repair.test.ts
+│   ├── tirion-repair.test.ts
+│   ├── workspace-patch.test.ts
+│   └── repair-validation.test.ts
+├── .omega/
+├── omega.agent.json
+├── omega.workflow.json
+├── quickstart.ts
+├── package.json
+├── tsconfig.json
+├── .env
+└── .gitignore
+```
+
+Some files may be missing or incorrectly named. Verify their actual existence and implementation.
+
+The original Omega scaffold may still use EchoModelProvider. Inspect it and eventually connect the application entry point and workflow definitions to the actual implementation.
+
+Do not assume that the scaffold represents the completed production workflow.
+
+---
+
+## 6. Current implementation status
+
+### Phase 1 — Environment setup
+
+Completed and verified.
+
+### Phase 2 — Omega and Tirion integration
+
+Completed and verified.
+
+- Gemini connectivity established.
+- Omega SDK integration established.
+- Tirion CLI integration established.
+- Omega successfully invoked Tirion through a registered tool.
+- TypeScript compilation passed.
+
+### Phase 3 — Local automated repair POC
+
+Current progress: 60%.
+
+| Milestone | Status |
+|---|---|
+| 3.1 Broken demo repository | Completed |
+| 3.2 Test execution service | Completed |
+| 3.3 Failure context collector | Completed |
+| 3.4 Omega diagnosis agent | Completed |
+| 3.5 Tirion repair generation | Completed |
+| 3.6 Workspace and patch execution | Completed |
+| 3.7 Repair validation | Implemented partially; currently blocked |
+| 3.8 Bounded retry mechanism | Pending |
+| 3.9 Repair report generation | Pending |
+| 3.10 End-to-end integration | Pending |
+
+Previous integration tests have verified actual Gemini-backed diagnosis and actual Tirion-generated repairs.
+
+The last successful workspace patch integration completed in 17.546 seconds, including:
+
+- Tirion generation: 14.652 seconds.
+- Patch application: 10 milliseconds.
+- One source file modified inside a disposable workspace.
+- Original source and tests remained unchanged.
+- Temporary workspace deleted.
+
+Do not repeat already completed work unnecessarily. Review and improve it where required.
+
+---
+
+## 7. Immediate issue — Fix repair validation
+
+The following commands currently pass:
+
+```powershell
+npm run typecheck
+npx tsx tests/test-runner.test.ts
+```
+
+The baseline calculator test result is:
+
+```text
+Total tests: 5
+Passed: 4
+Failed: 1
+Skipped: 0
+Cancelled: 0
+```
+
+This failure is intentional.
+
+The calculator contains:
+
+```javascript
+export function add(a, b) {
+    return a - b;
+}
+```
+
+The correct repair is:
+
+```javascript
+export function add(a, b) {
+    return a + b;
+}
+```
+
+DO NOT manually fix the original calculator file. It is our reproducible failure fixture.
+
+The following command currently fails:
+
+```powershell
+npx tsx tests/repair-validation.test.ts
+```
+
+Error:
+
+```text
+Error [ERR_MODULE_NOT_FOUND]:
+Cannot find module
+src/services/syntax-check.service.js
+imported from
+src/services/validation.service.ts
+```
+
+### Required immediate actions
+
+1. Inspect `src/services/`.
+2. Verify whether `syntax-check.service.ts` exists.
+3. Check incorrect filenames, extensions, directory locations and exports.
+4. Implement the missing syntax checker if required.
+5. Verify that `validation.types.ts` exists and exports `SyntaxCheckResult`.
+6. Inspect `tsconfig.json` and determine why type checking passed despite the unresolved runtime import.
+7. Ensure all actual source and test files are included in type checking.
+8. Preserve the existing ESM `.js` import convention where appropriate.
+9. Verify module resolution independently before making additional AI requests.
+
+Expected import:
+
+```typescript
+import { checkSyntax } from "./syntax-check.service.js";
+```
+
+Expected syntax checker signature:
+
+```typescript
+export async function checkSyntax(
+    workspacePath: string,
+    relativePath: string,
+    timeoutMs?: number
+): Promise<SyntaxCheckResult>
+```
+
+Use Node.js `--check` through a controlled subprocess.
+
+Implement timeout handling, safe path resolution, exit-code handling and structured diagnostics.
+
+Verify:
+
+```powershell
+npm run typecheck
+
+npx tsx -e "import('./src/services/syntax-check.service.js').then(m => console.log(typeof m.checkSyntax))"
+```
+
+Expected output:
+
+```text
+function
+```
+
+---
+
+## 8. Complete Phase 3.7 — Repair Validation Engine
+
+The test runner has already been updated to support an optional repository path.
+
+```typescript
+export interface TestRequest {
+    timeoutMs?: number;
+    repositoryPath?: string;
+}
+```
+
+Existing calls must remain backward compatible:
+
+```typescript
+await runTests();
+```
+
+Workspace-specific execution:
+
+```typescript
+await runTests({
+    repositoryPath: workspace.workspacePath,
+    timeoutMs: 30000
+});
+```
+
+Only trusted application code should select the workspace path.
+
+Complete and verify the validation engine.
+
+### Validation requirements
+
+- Verify workspace state.
+- Verify failure, repair and workspace correlation IDs.
+- Verify baseline execution results.
+- Verify original source hashes.
+- Verify patched source hashes.
+- Verify test file integrity.
+- Verify package manifest integrity.
+- Validate JavaScript syntax.
+- Execute tests using an approved isolated execution environment.
+- Compare before-and-after test results.
+- Reject skipped and cancelled tests.
+- Reject missing or unexpected tests.
+- Detect regressions.
+- Verify file integrity after execution.
+- Produce a structured validation report.
+
+Expected result:
+
+```json
+{
+    "success": true,
+    "status": "validated",
+    "comparison": {
+        "totalTestsBefore": 5,
+        "totalTestsAfter": 5,
+        "passedBefore": 4,
+        "passedAfter": 5,
+        "failedBefore": 1,
+        "failedAfter": 0,
+        "passRateBefore": 80,
+        "passRateAfter": 100,
+        "improvementPercentagePoints": 20
+    },
+    "requiresHumanApproval": true
+}
+```
+
+### Critical execution safety
+
+A temporary directory is not a security sandbox.
+
+The current Windows environment previously had Docker/virtualization limitations. Check whether a suitable isolated execution environment is available before executing arbitrary AI-generated code.
+
+If isolation is unavailable, use an explicit manual review checkpoint or a strict deterministic fixture-specific allowlist for the known calculator correction. Do not execute arbitrary generated code on the host.
+
+Never silently downgrade execution security.
+
+Add negative tests for:
+
+- Incorrect repair.
+- Invalid syntax.
+- Modified tests.
+- Stale source hashes.
+- Unauthorized files.
+- Timeout.
+- Empty test suite.
+- Skipped tests.
+- Mismatched correlation IDs.
+
+Complete this phase only after the positive and negative tests pass.
+
+---
+
+## 9. Phase 3.8 — Bounded Retry Mechanism
+
+Implement an autonomous generate-evaluate-retry feedback loop.
+
+Create appropriate files, such as:
+
+```text
+src/services/retry.service.ts
+src/services/repair-orchestrator.service.ts
+src/types/retry.types.ts
+src/config/retry.config.ts
+tests/retry.test.ts
+```
+
+### Requirements
+
+- Maximum three repair attempts by default, including the initial attempt.
+- Configurable execution and model-request budgets.
+- Overall job deadline.
+- Fresh workspace for each repair attempt.
+- Preserve the original repository.
+- Provide previous validation failures to the next repair attempt.
+- Prevent duplicate repair proposals using normalized content hashes.
+- Distinguish transient provider failures from invalid repairs.
+- Exponential backoff with jitter for eligible transient failures.
+- Do not retry unauthorized modifications or security policy violations.
+- Do not retry indefinitely.
+- Clean up every temporary workspace.
+- Escalate to human review when the repair budget is exhausted.
+
+Record every attempt with its diagnosis, repair, validation result, duration, status and failure reason.
+
+Use Omega for intelligent orchestration and Tirion for code generation. Keep retry limits and security policies deterministic and outside model control.
+
+---
+
+## 10. Phase 3.9 — Repair Report Generation
+
+Create a structured repair reporting service.
+
+The report must include:
+
+- Job ID and repository.
+- Failure ID and category.
+- Original failure logs.
+- Root cause.
+- Affected files and functions.
+- Proposed changes.
+- Unified Git diff.
+- Original and updated hashes.
+- Repair attempt history.
+- Before-and-after test metrics.
+- Validation checks.
+- Execution duration.
+- Model usage and cost estimates when available.
+- Security and quality gate results.
+- Final repair status.
+- Human approval requirement.
+
+Support JSON and Markdown output.
+
+Persist the report and validated patch before deleting the successful temporary workspace.
+
+Do not include secrets or unnecessary sensitive logs.
+
+---
+
+## 11. Phase 3.10 — End-to-End Local Integration
+
+Create a single application entry point that executes the complete repair lifecycle.
+
+Suggested files:
+
+```text
+src/main.ts
+src/workflows/repair.workflow.ts
+tests/end-to-end.test.ts
+```
+
+Update `package.json` scripts to support commands such as:
+
+```text
+npm run dev
+npm run build
+npm run start
+npm run typecheck
+npm run test
+npm run test:unit
+npm run test:integration
+npm run test:e2e
+npm run repair:demo
+```
+
+Adapt scripts to the actual project structure.
+
+The end-to-end workflow must:
+
+1. Execute baseline tests.
+2. Detect the intentional failure.
+3. Collect failure context.
+4. Diagnose the failure using Omega.
+5. Generate a repair using Tirion.
+6. Create an isolated workspace.
+7. Apply the repair.
+8. Validate the repair.
+9. Retry when eligible.
+10. Generate the final report.
+11. Preserve the validated patch.
+12. Clean up temporary resources.
+13. Mark the result as awaiting human approval.
+
+Create deterministic unit tests using mock providers to avoid unnecessary API usage. Keep real-provider integration tests separate.
+
+The actual application must use real providers, not mocks.
+
+---
+
+## 12. Phase 4 — Advanced Failure Classification
+
+Extend the failure collector and diagnosis engine beyond the calculator example.
+
+Support categories such as:
+
+- Logical errors.
+- Syntax errors.
+- Compilation errors.
+- TypeScript type errors.
+- Dependency failures.
+- Configuration errors.
+- Missing environment variables.
+- Test failures.
+- Build failures.
+- Infrastructure failures.
+- Network failures.
+- Timeout failures.
+- Security vulnerabilities.
+- SonarQube quality gate failures.
+
+Implement a repair eligibility policy.
+
+Not every failure should trigger AI code modification.
+
+For example:
+
+| Failure | Expected action |
+|---|---|
+| Logical bug | Generate repair |
+| Syntax error | Generate repair |
+| Temporary network error | Retry operation |
+| Missing secret | Escalate |
+| Infrastructure outage | Escalate or retry |
+| Unauthorized access | Stop |
+| Security policy violation | Stop and report |
+
+Add repository-aware context collection, relevant source discovery, bounded log processing and secret redaction.
+
+Avoid sending the entire repository to the LLM.
+
+---
+
+## 13. Phase 5 — Advanced Validation and Quality Gates
+
+Implement a configurable validation pipeline.
+
+Support:
+
+- JavaScript syntax checks.
+- TypeScript compilation.
+- Unit tests.
+- Integration tests.
+- Regression tests.
+- ESLint.
+- Build verification.
+- Dependency vulnerability scanning.
+- Secret scanning.
+- SonarQube analysis.
+- Code coverage comparison.
+- Patch size limits.
+- Protected file policies.
+- Test identity preservation.
+- Duplicate repair detection.
+
+Use a plugin-style validation architecture so additional validators can be registered later.
+
+Implement actual quality gates instead of asking the AI whether the repair is correct.
+
+---
+
+## 14. Phase 6 — GitHub and CI/CD Integration
+
+Implement GitHub integration using a GitHub App where practical.
+
+Requirements:
+
+- Webhook endpoint.
+- Webhook signature verification.
+- Delivery deduplication.
+- Replay protection.
+- Failed workflow detection.
+- Failed job and step identification.
+- Workflow log retrieval.
+- Repository cloning.
+- Exact failed commit SHA checkout.
+- Temporary repair branch creation.
+- Patch application.
+- Validation execution.
+- Commit generation.
+- Pull request creation.
+- Repair report attached to the pull request.
+- GitHub status checks.
+- Human approval workflow.
+
+Prevent infinite CI/CD repair loops caused by the system's own repair branches or pull requests.
+
+Use minimum GitHub permissions.
+
+Never push directly to protected branches.
+
+Never automatically merge or deploy repairs.
+
+Use a dedicated test repository for integration testing. Ask before creating external resources or modifying real repositories.
+
+---
+
+## 15. Phase 7 — Backend API and Database
+
+Build a production-oriented Express.js backend with MongoDB.
+
+Suggested modules:
+
+```text
+src/
+├── api/
+├── controllers/
+├── routes/
+├── middleware/
+├── models/
+├── repositories/
+├── services/
+├── config/
+└── workflows/
+```
+
+### Database entities
+
+- Users.
+- Organizations.
+- Repositories.
+- Webhook events.
+- Pipeline failures.
+- Repair jobs.
+- Diagnoses.
+- Repair proposals.
+- Repair attempts.
+- Validation results.
+- Repair reports.
+- Approval records.
+- Audit logs.
+
+### API endpoints
+
+```text
+GET    /health
+GET    /ready
+
+POST   /api/webhooks/github
+
+GET    /api/repositories
+POST   /api/repositories
+
+GET    /api/jobs
+GET    /api/jobs/:jobId
+POST   /api/jobs/:jobId/retry
+POST   /api/jobs/:jobId/cancel
+
+GET    /api/jobs/:jobId/attempts
+GET    /api/jobs/:jobId/report
+
+POST   /api/jobs/:jobId/approve
+POST   /api/jobs/:jobId/reject
+```
+
+Implement authentication, authorization, RBAC, request validation, pagination, rate limiting, centralized error handling, database indexes and audit logging.
+
+Approval endpoints must enforce authorization and bind approval to the exact validated commit or patch hash.
+
+---
+
+## 16. Phase 8 — Distributed Queue and Workers
+
+Use Redis and BullMQ to support asynchronous repair processing.
+
+Architecture:
+
+```text
+GitHub Webhook
+      |
+Backend API
+      |
+BullMQ / Redis
+      |
+Repair Worker
+      |
+Omega + Tirion
+      |
+Isolated Validation Worker
+      |
+MongoDB + Report Storage
+      |
+GitHub Pull Request
+```
+
+Implement:
+
+- Producer-consumer architecture.
+- Job concurrency.
+- Job deduplication.
+- Idempotency keys.
+- Retry policies.
+- Dead-letter handling.
+- Worker heartbeats.
+- Graceful shutdown.
+- Job cancellation.
+- Distributed locking where necessary.
+- Backpressure.
+- Job timeout.
+- Crash recovery.
+- Per-repository concurrency limits.
+- Persistent job state.
+- Recovery of interrupted jobs.
+
+Ensure multiple repair jobs cannot accidentally modify the same workspace or branch.
+
+---
+
+## 17. Phase 9 — Security and Observability
+
+### Preserve existing Tirion restrictions
+
+The installed Tirion CLI has already successfully executed with these options:
+
+```text
+--mode ask
+--access manual
+--shell-sandbox required
+--deny-tool *
+--no-subagents
+--no-memory-auto-save
+--max-model-requests 3
+--prompt-permission-mode fail-on-ask
+```
+
+Do not remove these restrictions simply to make execution succeed.
+
+Verify actual enforcement through controlled security tests.
+
+Do not assume CLI restrictions provide complete OS-level isolation.
+
+### Security requirements
+
+- OS-level isolated execution.
+- Non-root workers.
+- Restricted filesystem access.
+- Network restrictions.
+- CPU and memory limits.
+- Process-tree termination.
+- Bounded subprocess output.
+- Path traversal prevention.
+- Symbolic link and hard-link protection.
+- Workspace ownership verification.
+- Safe workspace deletion.
+- Protection against concurrent filesystem manipulation.
+- Secret redaction.
+- Prompt injection resistance.
+- Protected file policies.
+- Dependency scanning.
+- Immutable execution inputs.
+- Least-privilege GitHub permissions.
+- Human approval enforcement.
+
+Migrate to consistent raw-byte file hashing if necessary, updating all related components together.
+
+Treat repository files, test logs and AI outputs as untrusted data.
+
+### Observability requirements
+
+- Structured logging.
+- Correlation IDs.
+- OpenTelemetry traces.
+- Execution latency.
+- Queue depth.
+- Worker health.
+- Repair success rate.
+- Retry rate.
+- Validation failure rate.
+- Token consumption.
+- Estimated model costs.
+- Error classification.
+- Audit events.
+
+Fix the existing Tirion response contract where successful stderr diagnostics are stored in the `error` field.
+
+Separate:
+
+```typescript
+{
+    success: boolean;
+    output: string;
+    diagnostics: string;
+    error: string | null;
+    exitCode: number | null;
+    durationMs: number;
+}
+```
+
+Ensure existing consumers remain compatible after the migration.
+
+---
+
+## 18. Phase 10 — Dashboard and Production Deployment
+
+Build a React dashboard for monitoring and managing repair jobs.
+
+### Dashboard features
+
+- Total pipeline failures.
+- Successful repairs.
+- Rejected repairs.
+- Pending approvals.
+- Repair success rate.
+- Average repair duration.
+- Queue status.
+- Repository management.
+- Job execution timeline.
+- Root cause analysis.
+- Before-and-after test comparison.
+- Code diff viewer.
+- Retry history.
+- Validation checks.
+- Model usage.
+- Approval and rejection controls.
+- Audit history.
+
+Use WebSockets or Server-Sent Events for live job updates where appropriate.
+
+### Deployment requirements
+
+- Multi-stage Dockerfiles.
+- Docker Compose for local development.
+- Separate API and worker services.
+- MongoDB and Redis configuration.
+- SonarQube integration.
+- Environment-specific configuration.
+- Health and readiness endpoints.
+- CI/CD pipeline for this project itself.
+- Automated tests.
+- Dependency and security scanning.
+- Production secret management.
+- Deployment documentation.
+- Backup and recovery strategy.
+- Rollback strategy.
+
+Prefer an affordable deployment architecture.
+
+If the current Windows machine cannot run Docker, prepare deployment configurations and clearly identify the external Linux environment required for verification.
+
+Do not claim production readiness until deployment and security acceptance criteria have actually been verified.
+
+---
+
+## 19. Mandatory software engineering standards
+
+Apply the following principles throughout implementation:
+
+- SOLID principles.
+- Separation of concerns.
+- Dependency injection.
+- Provider abstraction.
+- Strategy pattern.
+- Repository pattern.
+- State machines.
+- Event-driven architecture.
+- Idempotency.
+- Optimistic concurrency control.
+- Fail-closed security.
+- Structured error handling.
+- Retry with exponential backoff.
+- Resource lifecycle management.
+- Backward compatibility.
+- Distributed system reliability.
+- Test-driven development where practical.
+
+Avoid unnecessary abstractions and overengineering.
+
+Keep modules small, testable and independently maintainable.
+
+Use strict TypeScript typing. Avoid `any` unless there is a documented technical reason.
+
+Verify actual Omega SDK and Tirion CLI capabilities using installed package definitions and CLI help. Do not invent unsupported SDK methods or CLI flags.
+
+---
+
+## 20. Documentation and progress tracking
+
+Create and maintain:
+
+```text
+README.md
+docs/ARCHITECTURE.md
+docs/PROJECT_PLAN.md
+docs/PROGRESS.md
+docs/API.md
+docs/SECURITY.md
+docs/DEPLOYMENT.md
+docs/TESTING.md
+docs/DECISIONS.md
+```
+
+For every completed phase, document:
+
+- Objective.
+- Implementation details.
+- Files created.
+- Files modified.
+- Technical concepts used.
+- Architecture decisions.
+- Tests executed.
+- Actual test results.
+- Known limitations.
+- Security considerations.
+- Next steps.
+
+Use Mermaid diagrams for architecture, sequence diagrams, state machines and workflows.
+
+Maintain a checklist in `docs/PROGRESS.md`.
+
+Never mark unverified functionality as completed.
+
+---
+
+## 21. Final project acceptance criteria
+
+The project is complete when it can:
+
+- Detect a real failed GitHub Actions pipeline.
+- Collect relevant failure evidence.
+- Diagnose the failure using Omega.
+- Generate a repair using Tirion.
+- Apply the repair in an isolated workspace.
+- Verify syntax, compilation, tests and security.
+- Retry eligible failures within a fixed budget.
+- Generate a structured repair report.
+- Persist execution history.
+- Create a GitHub pull request.
+- Display the complete execution lifecycle on a dashboard.
+- Enforce human approval.
+- Process concurrent repair jobs safely.
+- Recover from worker and infrastructure failures.
+- Deploy successfully to a verified environment.
+
+The AI must never be the sole authority deciding whether its generated repair is safe or correct.
+
+---
+
+## 22. Start implementation now
+
+Follow this exact order:
+
+1. Inspect the existing repository.
+2. Review all current source files, tests and configuration.
+3. Identify missing files and architectural gaps.
+4. Fix the current `ERR_MODULE_NOT_FOUND` error.
+5. Verify TypeScript configuration and module resolution.
+6. Complete Phase 3.7 with safe execution and positive/negative tests.
+7. Complete Phase 3.8.
+8. Complete Phase 3.9.
+9. Complete Phase 3.10.
+10. Continue with Phases 4 through 10 sequentially.
+
+Create a detailed task checklist before modifying the repository.
+
+Execute and verify each phase before proceeding to the next.
+
+Preserve working functionality, existing credentials and the intentionally broken calculator fixture.
+
+Ask for approval before destructive changes, paid services, external resource creation, real repository modifications or deployment.
+
+If an external dependency or missing infrastructure blocks a phase, document the blocker, complete the independently testable components and clearly distinguish verified functionality from pending integration.
+
+Start with the current module resolution error, not a new project scaffold.

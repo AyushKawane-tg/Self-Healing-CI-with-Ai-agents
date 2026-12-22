@@ -1,0 +1,38 @@
+{
+  "candidates": [
+    {
+      "description": "Baseline candidate generated from a code-first Omega agent.",
+      "id": "agentic-cicd-baseline",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "agentId": "agentic-cicd",
+            "bundleId": "agentic-cicd-framework",
+            "role": "baseline"
+          }
+        }
+      },
+      "spec": "../agents/agentic-cicd.json"
+    }
+  ],
+  "constraints": {
+    "maxFailedScenarios": 0,
+    "maxFailedSuites": 0,
+    "minImprovement": 0,
+    "minScore": 1,
+    "requireAllPassed": true
+  },
+  "evalSuites": [
+    "../evals/agentic-cicd-framework-agentic-cicd-agent-eval.json"
+  ],
+  "id": "agentic-cicd-framework-agentic-cicd-agent-optimization",
+  "metadata": {
+    "omega": {
+      "framework": {
+        "agentId": "agentic-cicd",
+        "bundleId": "agentic-cicd-framework",
+        "optimizer": "agent"
+      }
+    }
+  }
+}

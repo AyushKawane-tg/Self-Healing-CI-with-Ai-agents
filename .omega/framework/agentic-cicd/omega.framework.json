@@ -1,0 +1,437 @@
+{
+  "files": [
+    {
+      "artifactId": "agent_spec_agentic-cicd-json",
+      "fingerprint": "fnv1a64:78685fc9a86bae8f",
+      "id": "agentic-cicd",
+      "kind": "agent_spec",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "contentType": "application/json",
+            "id": "agentic-cicd",
+            "kind": "agent_spec"
+          }
+        }
+      },
+      "path": ".omega/framework/agentic-cicd/agents/agentic-cicd.json",
+      "uri": "omega://framework/agentic-cicd-framework/agents/agentic-cicd.json"
+    },
+    {
+      "artifactId": "workflow_agentic-cicd-workflow-json",
+      "fingerprint": "fnv1a64:d799d31d9cd43100",
+      "id": "agentic-cicd-workflow",
+      "kind": "workflow",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "contentType": "application/json",
+            "id": "agentic-cicd-workflow",
+            "kind": "workflow"
+          }
+        }
+      },
+      "path": ".omega/framework/agentic-cicd/workflows/agentic-cicd-workflow.json",
+      "uri": "omega://framework/agentic-cicd-framework/workflows/agentic-cicd-workflow.json"
+    },
+    {
+      "artifactId": "eval_agentic-cicd-framework-agentic-cicd-agent-eval-json",
+      "fingerprint": "fnv1a64:bda752a67655ec52",
+      "id": "agentic-cicd-framework-agentic-cicd-agent-eval",
+      "kind": "eval_suite",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "contentType": "application/json",
+            "id": "agentic-cicd-framework-agentic-cicd-agent-eval",
+            "kind": "eval_suite"
+          }
+        }
+      },
+      "path": ".omega/framework/agentic-cicd/evals/agentic-cicd-framework-agentic-cicd-agent-eval.json",
+      "uri": "omega://framework/agentic-cicd-framework/evals/agentic-cicd-framework-agentic-cicd-agent-eval.json"
+    },
+    {
+      "artifactId": "eval_agentic-cicd-framework-agentic-cicd-workflow-workflow-eval-json",
+      "fingerprint": "fnv1a64:e9616e04c0a1abd4",
+      "id": "agentic-cicd-framework-agentic-cicd-workflow-workflow-eval",
+      "kind": "workflow_eval_suite",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "contentType": "application/json",
+            "id": "agentic-cicd-framework-agentic-cicd-workflow-workflow-eval",
+            "kind": "workflow_eval_suite"
+          }
+        }
+      },
+      "path": ".omega/framework/agentic-cicd/workflow-evals/agentic-cicd-framework-agentic-cicd-workflow-workflow-eval.json",
+      "uri": "omega://framework/agentic-cicd-framework/workflow-evals/agentic-cicd-framework-agentic-cicd-workflow-workflow-eval.json"
+    },
+    {
+      "artifactId": "custom_agentic-cicd-framework-agentic-cicd-agent-optimization-json",
+      "fingerprint": "fnv1a64:caecf661f05cd49f",
+      "id": "agentic-cicd-framework-agentic-cicd-agent-optimization",
+      "kind": "agent_optimization_plan",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "contentType": "application/json",
+            "id": "agentic-cicd-framework-agentic-cicd-agent-optimization",
+            "kind": "agent_optimization_plan"
+          }
+        }
+      },
+      "path": ".omega/framework/agentic-cicd/optimizations/agentic-cicd-framework-agentic-cicd-agent-optimization.json",
+      "uri": "omega://framework/agentic-cicd-framework/optimizations/agentic-cicd-framework-agentic-cicd-agent-optimization.json"
+    },
+    {
+      "artifactId": "custom_agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization-json",
+      "fingerprint": "fnv1a64:e0e7d85a9337ec98",
+      "id": "agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization",
+      "kind": "workflow_optimization_plan",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "contentType": "application/json",
+            "id": "agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization",
+            "kind": "workflow_optimization_plan"
+          }
+        }
+      },
+      "path": ".omega/framework/agentic-cicd/optimizations/agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization.json",
+      "uri": "omega://framework/agentic-cicd-framework/optimizations/agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization.json"
+    }
+  ],
+  "id": "agentic-cicd-framework",
+  "metadata": {
+    "category": "enterprise",
+    "omega": {
+      "framework": {
+        "agents": 1,
+        "bundleId": "agentic-cicd-framework",
+        "evalSuites": 1,
+        "files": 6,
+        "manifest": "omega.framework",
+        "optimizationPlans": 2,
+        "releaseArtifacts": 6,
+        "releaseCommandPlan": {
+          "bundleId": "agentic-cicd-framework",
+          "command": "omega",
+          "commands": [
+            {
+              "args": [
+                "omega",
+                "framework",
+                "check",
+                ".omega/framework/agentic-cicd/omega.framework.json",
+                "--json"
+              ],
+              "id": "agentic-cicd-framework-framework-check",
+              "label": "Check framework bundle",
+              "metadata": {
+                "bundleId": "agentic-cicd-framework",
+                "kind": "framework_check"
+              },
+              "produces": [
+                ".omega/framework/agentic-cicd-framework.framework-check.json"
+              ],
+              "stdoutPath": ".omega/framework/agentic-cicd-framework.framework-check.json"
+            },
+            {
+              "args": [
+                "omega",
+                "eval",
+                "--spec",
+                ".omega/framework/agentic-cicd/agents/agentic-cicd.json",
+                "--suite",
+                ".omega/framework/agentic-cicd/evals/agentic-cicd-framework-agentic-cicd-agent-eval.json",
+                "--json"
+              ],
+              "consumes": [
+                ".omega/framework/agentic-cicd/agents/agentic-cicd.json",
+                ".omega/framework/agentic-cicd/evals/agentic-cicd-framework-agentic-cicd-agent-eval.json"
+              ],
+              "id": "agentic-cicd-framework-agentic-cicd-agent-eval-eval",
+              "label": "Run agent eval agentic-cicd-framework-agentic-cicd-agent-eval",
+              "metadata": {
+                "agentId": "agentic-cicd",
+                "bundleId": "agentic-cicd-framework",
+                "evalSuiteId": "agentic-cicd-framework-agentic-cicd-agent-eval",
+                "kind": "agent_eval"
+              },
+              "produces": [
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-agent-eval.eval.json"
+              ],
+              "stdoutPath": ".omega/framework/agentic-cicd-framework-agentic-cicd-agent-eval.eval.json"
+            },
+            {
+              "args": [
+                "omega",
+                "workflow",
+                "eval",
+                ".omega/framework/agentic-cicd/workflows/agentic-cicd-workflow.json",
+                "--suite",
+                ".omega/framework/agentic-cicd/workflow-evals/agentic-cicd-framework-agentic-cicd-workflow-workflow-eval.json",
+                "--json"
+              ],
+              "consumes": [
+                ".omega/framework/agentic-cicd/workflows/agentic-cicd-workflow.json",
+                ".omega/framework/agentic-cicd/workflow-evals/agentic-cicd-framework-agentic-cicd-workflow-workflow-eval.json"
+              ],
+              "id": "agentic-cicd-framework-agentic-cicd-workflow-workflow-eval-workflow-eval",
+              "label": "Run workflow eval agentic-cicd-framework-agentic-cicd-workflow-workflow-eval",
+              "metadata": {
+                "bundleId": "agentic-cicd-framework",
+                "evalSuiteId": "agentic-cicd-framework-agentic-cicd-workflow-workflow-eval",
+                "kind": "workflow_eval",
+                "workflowId": "agentic-cicd-workflow"
+              },
+              "produces": [
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-workflow-workflow-eval.workflow-eval.json"
+              ],
+              "stdoutPath": ".omega/framework/agentic-cicd-framework-agentic-cicd-workflow-workflow-eval.workflow-eval.json"
+            },
+            {
+              "args": [
+                "omega",
+                "optimize",
+                "--plan",
+                ".omega/framework/agentic-cicd/optimizations/agentic-cicd-framework-agentic-cicd-agent-optimization.json",
+                "--json"
+              ],
+              "consumes": [
+                ".omega/framework/agentic-cicd/optimizations/agentic-cicd-framework-agentic-cicd-agent-optimization.json"
+              ],
+              "id": "agentic-cicd-framework-agentic-cicd-agent-optimization-optimization",
+              "label": "Run agent optimization agentic-cicd-framework-agentic-cicd-agent-optimization",
+              "metadata": {
+                "bundleId": "agentic-cicd-framework",
+                "kind": "agent_optimization",
+                "optimizationPlanId": "agentic-cicd-framework-agentic-cicd-agent-optimization"
+              },
+              "produces": [
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-agent-optimization.optimization.json"
+              ],
+              "stdoutPath": ".omega/framework/agentic-cicd-framework-agentic-cicd-agent-optimization.optimization.json"
+            },
+            {
+              "args": [
+                "omega",
+                "workflow",
+                "optimize",
+                "--plan",
+                ".omega/framework/agentic-cicd/optimizations/agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization.json",
+                "--json"
+              ],
+              "consumes": [
+                ".omega/framework/agentic-cicd/optimizations/agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization.json"
+              ],
+              "id": "agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization-optimization",
+              "label": "Run workflow optimization agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization",
+              "metadata": {
+                "bundleId": "agentic-cicd-framework",
+                "kind": "workflow_optimization",
+                "optimizationPlanId": "agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization"
+              },
+              "produces": [
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization.workflow-optimization.json"
+              ],
+              "stdoutPath": ".omega/framework/agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization.workflow-optimization.json"
+            },
+            {
+              "args": [
+                "omega",
+                "release",
+                "create",
+                "--spec",
+                ".omega/framework/agentic-cicd/agents/agentic-cicd.json",
+                "--store",
+                ".omega/releases.json",
+                "--policy",
+                "{\"id\":\"framework-agent-release\",\"requireContract\":true,\"requireContractPolicy\":true,\"requireFrameworkCheck\":true,\"requireEvalPass\":true,\"requireOptimizationEvidence\":true,\"requireManualApproval\":false,\"allowWarnings\":false}",
+                "--framework-check-result",
+                ".omega/framework/agentic-cicd-framework.framework-check.json",
+                "--eval-result",
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-agent-eval.eval.json",
+                "--optimization-result",
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-agent-optimization.optimization.json",
+                "--json"
+              ],
+              "consumes": [
+                ".omega/framework/agentic-cicd/agents/agentic-cicd.json",
+                ".omega/framework/agentic-cicd-framework.framework-check.json",
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-agent-eval.eval.json",
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-agent-optimization.optimization.json"
+              ],
+              "id": "agentic-cicd-framework-agentic-cicd-agent-optimization-release",
+              "label": "Create governed agent release agentic-cicd",
+              "metadata": {
+                "agentId": "agentic-cicd",
+                "bundleId": "agentic-cicd-framework",
+                "kind": "agent_release",
+                "optimizationPlanId": "agentic-cicd-framework-agentic-cicd-agent-optimization"
+              },
+              "produces": [
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-agent-optimization.release.json"
+              ],
+              "stdoutPath": ".omega/framework/agentic-cicd-framework-agentic-cicd-agent-optimization.release.json"
+            },
+            {
+              "args": [
+                "omega",
+                "release",
+                "create",
+                "--spec",
+                ".omega/framework/agentic-cicd/agents/agentic-cicd.json",
+                "--store",
+                ".omega/releases.json",
+                "--policy",
+                "{\"id\":\"framework-workflow-release\",\"requireContract\":true,\"requireContractPolicy\":true,\"requireFrameworkCheck\":true,\"requireWorkflowEvalPass\":true,\"requireWorkflowOptimizationEvidence\":true,\"requireWorkflowCommunicationProfileEvidence\":false,\"requireWorkflowCommunicationPolicyEvidence\":false,\"requireManualApproval\":false,\"allowWarnings\":false}",
+                "--framework-check-result",
+                ".omega/framework/agentic-cicd-framework.framework-check.json",
+                "--workflow-eval-result",
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-workflow-workflow-eval.workflow-eval.json",
+                "--workflow-optimization-result",
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization.workflow-optimization.json",
+                "--json"
+              ],
+              "consumes": [
+                ".omega/framework/agentic-cicd/agents/agentic-cicd.json",
+                ".omega/framework/agentic-cicd-framework.framework-check.json",
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-workflow-workflow-eval.workflow-eval.json",
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization.workflow-optimization.json"
+              ],
+              "id": "agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization-release",
+              "label": "Create governed workflow release agentic-cicd-workflow",
+              "metadata": {
+                "agentId": "agentic-cicd",
+                "autoWorkflowCommunicationPolicy": false,
+                "bundleId": "agentic-cicd-framework",
+                "kind": "workflow_release",
+                "optimizationPlanId": "agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization",
+                "protocolEvolutionRequired": false,
+                "workflowId": "agentic-cicd-workflow"
+              },
+              "produces": [
+                ".omega/framework/agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization.release.json"
+              ],
+              "stdoutPath": ".omega/framework/agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization.release.json"
+            }
+          ],
+          "id": "agentic-cicd-framework-release-command-plan",
+          "stores": {
+            "releaseStore": ".omega/releases.json",
+            "workflowCommunicationPolicyStore": ".omega/workflow-communication-policies.json"
+          }
+        },
+        "source": "@omega/core/framework",
+        "workflowEvalSuites": 1,
+        "workflows": 1
+      }
+    },
+    "omegaSchemaArtifactKind": "framework_bundle",
+    "omegaSchemaVersion": "2026-05-25",
+    "signals": [
+      "governed"
+    ],
+    "source": "omega.init"
+  },
+  "name": "Agentic Cicd Framework Bundle",
+  "releaseArtifacts": [
+    {
+      "fingerprint": "fnv1a64:78685fc9a86bae8f",
+      "id": "agent_spec_agentic-cicd-json",
+      "kind": "agent_spec",
+      "metadata": {
+        "agentId": "agentic-cicd",
+        "omega": {
+          "framework": {
+            "bundleId": "agentic-cicd-framework",
+            "contentType": "application/json"
+          }
+        }
+      },
+      "uri": "omega://framework/agentic-cicd-framework/agents/agentic-cicd.json"
+    },
+    {
+      "fingerprint": "fnv1a64:d799d31d9cd43100",
+      "id": "workflow_agentic-cicd-workflow-json",
+      "kind": "workflow",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "bundleId": "agentic-cicd-framework",
+            "contentType": "application/json"
+          }
+        },
+        "workflowId": "agentic-cicd-workflow"
+      },
+      "uri": "omega://framework/agentic-cicd-framework/workflows/agentic-cicd-workflow.json"
+    },
+    {
+      "fingerprint": "fnv1a64:bda752a67655ec52",
+      "id": "eval_agentic-cicd-framework-agentic-cicd-agent-eval-json",
+      "kind": "eval",
+      "metadata": {
+        "evalSuiteId": "agentic-cicd-framework-agentic-cicd-agent-eval",
+        "evaluator": "agent",
+        "omega": {
+          "framework": {
+            "bundleId": "agentic-cicd-framework",
+            "contentType": "application/json"
+          }
+        }
+      },
+      "uri": "omega://framework/agentic-cicd-framework/evals/agentic-cicd-framework-agentic-cicd-agent-eval.json"
+    },
+    {
+      "fingerprint": "fnv1a64:e9616e04c0a1abd4",
+      "id": "eval_agentic-cicd-framework-agentic-cicd-workflow-workflow-eval-json",
+      "kind": "eval",
+      "metadata": {
+        "evalSuiteId": "agentic-cicd-framework-agentic-cicd-workflow-workflow-eval",
+        "evaluator": "workflow",
+        "omega": {
+          "framework": {
+            "bundleId": "agentic-cicd-framework",
+            "contentType": "application/json"
+          }
+        }
+      },
+      "uri": "omega://framework/agentic-cicd-framework/workflow-evals/agentic-cicd-framework-agentic-cicd-workflow-workflow-eval.json"
+    },
+    {
+      "fingerprint": "fnv1a64:8b6cf3bb2a8d4806",
+      "id": "custom_agentic-cicd-framework-agentic-cicd-agent-optimization-json",
+      "kind": "custom",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "bundleId": "agentic-cicd-framework",
+            "contentType": "application/json"
+          }
+        },
+        "optimizationPlanId": "agentic-cicd-framework-agentic-cicd-agent-optimization",
+        "optimizer": "agent"
+      },
+      "uri": "omega://framework/agentic-cicd-framework/optimizations/agentic-cicd-framework-agentic-cicd-agent-optimization.json"
+    },
+    {
+      "fingerprint": "fnv1a64:4cced4685d55e10f",
+      "id": "custom_agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization-json",
+      "kind": "custom",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "bundleId": "agentic-cicd-framework",
+            "contentType": "application/json"
+          }
+        },
+        "optimizationPlanId": "agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization",
+        "optimizer": "workflow"
+      },
+      "uri": "omega://framework/agentic-cicd-framework/optimizations/agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization.json"
+    }
+  ]
+}

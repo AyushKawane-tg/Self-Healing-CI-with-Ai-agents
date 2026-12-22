@@ -1,0 +1,43 @@
+{
+  "agents": [
+    "../agents/agentic-cicd.json"
+  ],
+  "candidates": [
+    {
+      "agents": [
+        "../agents/agentic-cicd.json"
+      ],
+      "description": "Baseline candidate generated from a code-first Omega workflow.",
+      "id": "agentic-cicd-workflow-baseline",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "bundleId": "agentic-cicd-framework",
+            "role": "baseline",
+            "workflowId": "agentic-cicd-workflow"
+          }
+        }
+      },
+      "workflow": "../workflows/agentic-cicd-workflow.json"
+    }
+  ],
+  "constraints": {
+    "maxFailedSuites": 0,
+    "minImprovement": 0,
+    "minScore": 1,
+    "requireAllPassed": true
+  },
+  "id": "agentic-cicd-framework-agentic-cicd-workflow-workflow-optimization",
+  "metadata": {
+    "omega": {
+      "framework": {
+        "bundleId": "agentic-cicd-framework",
+        "optimizer": "workflow",
+        "workflowId": "agentic-cicd-workflow"
+      }
+    }
+  },
+  "workflowEvalSuites": [
+    "../workflow-evals/agentic-cicd-framework-agentic-cicd-workflow-workflow-eval.json"
+  ]
+}

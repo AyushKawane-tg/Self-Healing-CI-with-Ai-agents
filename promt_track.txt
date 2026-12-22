@@ -1,0 +1,141 @@
+PROMPT PHASE TRACKER
+Source of truth: promt.txt
+Status values: COMPLETED | IN PROGRESS | BLOCKED | PARTIAL | NOT STARTED
+Rule: a phase is COMPLETED only after its acceptance criteria and verification commands pass.
+Secrets: values in .env are never printed or copied here.
+
+==================================================
+Immediate fix - Fix repair validation (promt.txt section 7)
+==================================================
+Status: COMPLETED
+Verified:
+  - src/services/syntax-check.service.ts created. It exports checkSyntax(workspacePath, relativePath, timeoutMs?) and runs `node --check` with shell disabled and a timeout. Paths go through resolveSafeFile, so escapes and symlinks are rejected. Results use SyntaxCheckResult.
+  - SyntaxCheckResult was already exported from src/types/validation.types.ts. No type change was needed.
+  - Why typecheck passed before: tsconfig.json "include" listed only quickstart.ts, tools.ts, skills.ts and scripts/**/*.ts. src/ and tests/ were never type-checked, so the unresolved import in validation.service.ts was never reported. The module was also missing, so the import would have failed at runtime only.
+  - tsconfig.json "include" now also lists src/**/*.ts and tests/**/*.ts.
+Verification commands (actual results):
+  npx tsx -e "import('./src/services/syntax-check.service.js').then(m => console.log(typeof m.checkSyntax))" -> prints "function" (exit 0)
+  npx tsx tests/repair-validation.test.ts -> PASSED (exit 0). Baseline 4/5 passed, repaired 5/5, improvement 20 points, temp workspace deleted.
+  npx tsx tests/test-runner.test.ts -> PASSED (exit 0). 5 total, 4 passed, 1 failed (intentional calculator.js fixture, unchanged).
+  Negative check of checkSyntax: bad.js returns success=false, exitCode=1, SyntaxError message; good.js returns success=true; "../escape.js" returns success=false with "Unsafe path".
+  npm run typecheck -> PASSES (exit 0), after including src/ and tests/ in tsconfig.json.
+  npx tsx tests/repair-validation.test.ts -> PASSED (exit 0) after the typecheck fixes below.
+  npx tsx tests/test-runner.test.ts -> PASSED (exit 0) after the typecheck fixes below. 5 total, 4 passed, 1 failed (intentional calculator.js fixture, unchanged).
+
+Typecheck fixes (pre-existing errors exposed by including src/ and tests/):
+  - src/types/tirion.types.ts: added TirionResponse interface (success, output, error, exitCode, durationMs). Type-only, no behavior change.
+  - tests/repair.test.ts: added missing tirionGenerator import.
+  - New src/utils/content.util.ts: contentToText() joins the text parts of omega-core ContentPart[] content and passes strings through.
+    BEHAVIOR CHANGE: used in src/services/diagnosis.service.ts and tests/omega-model.test.ts, tests/omega-tirion.test.ts. Array-shaped model output is now read as the concatenated text of its text parts. Non-text parts (image, audio, video, file) are dropped. Previously those calls received an array where a string was expected.
+  - src/tools/omega-tirion.tool.ts: the top-level "risk: low" and "approval" fields are not accepted by omega-core 1.9.0 tool(). Both now live inside "annotations".
+    Route chosen: (a), move the field into an SDK field that accepts it. Evidence: node_modules/@future-agi/omega-core/dist/types.d.ts defines ToolAnnotations with "risk?: ToolRiskLevel" and "approval?: ToolApprovalPolicy", and ToolRiskLevel = "low" | "medium" | "high" | "critical".
+    Runtime check (npx tsx -e importing src/tools/omega-tirion.tool.ts): name=invoke_tirion, annotations.risk="low", annotations.approval={"mode":"never"}, top-level risk absent. The value is kept, not dropped.
+    Approval policy is unchanged. The tool is non-destructive, so no approval was required either way.
+    tsconfig.json still includes src/**/*.ts and tests/**/*.ts.
+
+Blocker: none.
+Git: nothing committed.
+
+==================================================
+Phase 3.7 - Repair validation engine (promt.txt section 8)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Phase 3.8 - Bounded retry mechanism (promt.txt section 9)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Phase 3.9 - Repair report generation (promt.txt section 10)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Phase 3.10 - End-to-end local integration (promt.txt section 11)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Phase 4 - Advanced failure classification (promt.txt section 12)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Phase 5 - Advanced validation and quality gates (promt.txt section 13)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Phase 6 - GitHub and CI/CD integration (promt.txt section 14)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Phase 7 - Backend API and database (promt.txt section 15)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Phase 8 - Distributed queue and workers (promt.txt section 16)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Phase 9 - Security and observability (promt.txt section 17)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Phase 10 - Dashboard and production deployment (promt.txt section 18)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Documentation (promt.txt section 20)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
+
+==================================================
+Scripts (promt.txt section 11, package.json scripts)
+==================================================
+Status: NOT STARTED
+Verified: -
+Verification commands: -
+Blocker: -
