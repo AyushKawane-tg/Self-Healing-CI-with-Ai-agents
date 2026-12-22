@@ -24,12 +24,27 @@ import {
     extractFailedTests
 } from "../utils/failure.parser.js";
 
+import {
+    boundLog,
+    redact
+} from "../utils/redact.util.js";
+
+import {
+    discoverSourceFiles,
+    isTestFile
+} from "./source-discovery.service.js";
+
 const REPOSITORY_PATH = resolve(
     process.cwd(),
     "demo-repository"
 );
 
 const MAX_FILE_SIZE = 100 * 1024;
+
+// Each log keeps this many characters from its start and its end.
+const LOG_HEAD_CHARS = 16 * 1024;
+
+const LOG_TAIL_CHARS = 16 * 1024;
 
 async function collectFile(
     relativePath: string
@@ -89,16 +104,42 @@ export async function collectFailureContext(
         );
     }
 
+    // Redaction runs before bounding, so a secret cut at the bound is still masked.
+    const redactedStdout = redact(result.stdout);
+
+    const redactedStderr = redact(result.stderr);
+
     const logs =
-        result.stdout + "\n" + result.stderr;
+        redactedStdout + "\n" + redactedStderr;
 
-    const [sourceFile, testFile] =
-        await Promise.all([
+    const failedTests = extractFailedTests(logs);
 
-            collectFile("src/calculator.js"),
+    const discovered = await discoverSourceFiles(
 
-            collectFile("tests/calculator.test.js")
-        ]);
+        REPOSITORY_PATH,
+
+        failedTests,
+
+        logs
+    );
+
+    const sourceFiles = await Promise.all(
+
+        discovered
+
+            .filter(file => !isTestFile(file.path))
+
+            .map(file => collectFile(file.path))
+    );
+
+    const testFiles = await Promise.all(
+
+        discovered
+
+            .filter(file => isTestFile(file.path))
+
+            .map(file => collectFile(file.path))
+    );
 
     return {
 
@@ -123,17 +164,25 @@ export async function collectFailureContext(
             durationMs: result.durationMs
         },
 
-        failedTests: extractFailedTests(logs),
+        failedTests,
 
         logs: {
 
-            stdout: result.stdout,
+            stdout: boundLog(
+                redactedStdout,
+                LOG_HEAD_CHARS,
+                LOG_TAIL_CHARS
+            ),
 
-            stderr: result.stderr
+            stderr: boundLog(
+                redactedStderr,
+                LOG_HEAD_CHARS,
+                LOG_TAIL_CHARS
+            )
         },
 
-        sourceFiles: [sourceFile],
+        sourceFiles,
 
-        testFiles: [testFile]
+        testFiles
     };
 }

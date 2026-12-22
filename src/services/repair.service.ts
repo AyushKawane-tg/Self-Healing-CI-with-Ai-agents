@@ -18,6 +18,10 @@ import {
 } from "../types/retry.types.js";
 
 import {
+    evaluateFailurePolicy
+} from "./failure-policy.service.js";
+
+import {
     parseRepair
 } from "../utils/repair.parser.js";
 
@@ -78,13 +82,16 @@ export async function generateRepair(
             );
         }
 
-        if (
-            diagnosis.category !== "logical_bug" ||
-            diagnosis.riskLevel !== "low"
-        ) {
+        const policy = evaluateFailurePolicy(
+            diagnosis.category,
+            diagnosis.riskLevel
+        );
+
+        if (!policy.repairAllowed) {
+
             throw new RepairRejection(
                 "policy",
-                "Repair is outside current POC policy"
+                policy.reason
             );
         }
 

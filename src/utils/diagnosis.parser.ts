@@ -2,16 +2,13 @@ import type {
     Diagnosis
 } from "../types/diagnosis.types.js";
 
-const VALID_CATEGORIES = new Set([
+import {
+    FAILURE_CATEGORIES
+} from "../types/failure-context.types.js";
 
-    "logical_bug",
-    "syntax_error",
-    "dependency_error",
-    "configuration_error",
-    "infrastructure_error",
-    "test_error",
-    "unknown"
-]);
+const VALID_CATEGORIES = new Set<string>(
+    FAILURE_CATEGORIES
+);
 
 const VALID_RISKS = new Set([
 

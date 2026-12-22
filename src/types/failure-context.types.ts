@@ -1,10 +1,24 @@
-export type FailureCategory =
-    | "assertion_failure"
-    | "syntax_error"
-    | "dependency_error"
-    | "timeout"
-    | "execution_error"
-    | "unknown";
+// Categories from promt.txt section 12. Diagnosis uses the same list.
+export const FAILURE_CATEGORIES = [
+
+    "logical_bug",
+    "syntax_error",
+    "compilation_error",
+    "type_error",
+    "dependency_error",
+    "configuration_error",
+    "missing_environment_variable",
+    "test_failure",
+    "build_failure",
+    "infrastructure_failure",
+    "network_failure",
+    "timeout_failure",
+    "security_vulnerability",
+    "quality_gate_failure",
+    "unknown"
+] as const;
+
+export type FailureCategory = typeof FAILURE_CATEGORIES[number];
 
 export interface FailedTest {
 

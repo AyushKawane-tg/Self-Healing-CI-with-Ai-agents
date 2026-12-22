@@ -298,7 +298,7 @@ describe("buildReport and rendering", () => {
 
             assert.equal(report.requiresHumanApproval, true);
 
-            assert.equal(report.failure.category, "assertion_failure");
+            assert.equal(report.failure.category, "test_failure");
 
             assert.equal(report.proposal.changes[0].originalHash, scenario.context.sourceFiles[0].hash);
 

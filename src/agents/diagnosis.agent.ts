@@ -67,10 +67,18 @@ Allowed categories:
 
 logical_bug
 syntax_error
+compilation_error
+type_error
 dependency_error
 configuration_error
-infrastructure_error
-test_error
+missing_environment_variable
+test_failure
+build_failure
+infrastructure_failure
+network_failure
+timeout_failure
+security_vulnerability
+quality_gate_failure
 unknown
 
 Allowed risk levels:

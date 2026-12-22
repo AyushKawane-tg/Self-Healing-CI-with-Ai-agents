@@ -127,18 +127,73 @@ Blocker: -
 ==================================================
 Phase 4 - Advanced failure classification (promt.txt section 12)
 ==================================================
-Status: NOT STARTED
-Verified: -
-Verification commands: -
-Blocker: -
+Status: COMPLETED
+Scope: FEAT-003 plan items 4.1 to 4.5.
+Implemented:
+  - 4.1 src/utils/failure.parser.ts: the failed-test marker is written as the escape \u2716. The file already held U+2716, so the plan's mojibake finding did not apply. Extraction already worked on real output. Node v26 defines no ASCII fallback marker for failures (checked in its built-in test reporter), so none was added. tests/unit/fixtures/node-test-failure.txt holds the real stdout of `node --test --test-reporter=spec` in demo-repository. extractFailedTests returns name "should add two numbers", file tests\calculator.test.js, line 11, column 1.
+  - 4.2 FAILURE_CATEGORIES in src/types/failure-context.types.ts holds the 15 section 12 values. FailureCategory and DiagnosisCategory both use it. classifyFailure is an ordered rule table. The diagnosis agent prompt and the diagnosis parser use the same list. assertion_failure is replaced by test_failure, because the calculator failure is a failing test.
+  - 4.3 src/config/failure-policy.config.ts maps each category to one action (generate_repair, retry_operation, escalate, stop_and_report). src/services/failure-policy.service.ts returns repairAllowed only for generate_repair at risk low. repair.service.ts uses it in place of the hardcoded logical_bug and low check.
+  - 4.4 src/services/source-discovery.service.ts selects repo-relative files named by failed test locations and stack frames. Limits: repository root only, 5 files, 100 KB each, 150 KB total. Excludes node_modules, dotfiles and .env*, and lockfiles. It also follows relative imports of failing test files, one hop. This is needed because the calculator stack names only the test file, and src/calculator.js is reached through the test's import.
+  - 4.5 src/services/failure-collector.service.ts redacts stdout and stderr, then bounds each to 16 KB head and 16 KB tail with boundLog. Failed-test extraction runs on the redacted logs.
+Deviations from the plan:
+  - repair.service.ts now lets syntax_error diagnoses reach repair generation, as the section 12 table and the "replace the hardcoded check" step require. Plan step 4.2 said to keep logical_bug as the only repair target. The allowlist gate still limits execution to the calculator correction.
+  - assertion_failure renamed to test_failure in tests/failure-collector.test.ts, tests/unit/report.test.ts and tests/unit/support/fixture.ts. The assertions changed to the new category value; no assertion was removed.
+Verification (see Phase 4 and 5 command list below): FEAT-003 unit set, failure-collector script and typecheck all exit 0.
+Blocker: none.
+
+Phase 4 and 5 command list (FEAT-003, actual results):
+  1. npm run typecheck -> exit 0.
+  2. node --import tsx --test tests/unit/failure-parser.test.ts tests/unit/failure-policy.test.ts tests/unit/source-discovery.test.ts tests/unit/failure-collector-bounds.test.ts tests/unit/quality-gate.test.ts tests/unit/validators.test.ts tests/unit/validators-identity.test.ts tests/unit/dependency-scan.test.ts tests/unit/coverage.test.ts tests/unit/sonarqube-gate.test.ts -> exit 0. 91 tests, 91 pass, 0 fail, 0 skipped.
+  3. npx tsx tests/failure-collector.test.ts -> exit 0, "[System] Failure collector integration PASSED". Yields src/calculator.js and tests/calculator.test.js.
+  4. node --import tsx --test tests/unit/*.test.ts (full unit folder, regression) -> exit 0. 178 tests, 177 pass, 0 fail, 1 skipped (the FEAT-001 file-symlink case; this host has no symlink privilege).
+  5. npx tsx tests/test-runner.test.ts -> exit 0, "[System] Test runner integration PASSED" (5 total, 4 passed, 1 failed, fixture unchanged).
+  6. npm audit --omit=dev --json, run in demo-repository -> exit 1, error code ENOLOCK ("This command requires an existing lockfile"). The registry was not contacted. demo-repository has no package-lock.json and none was created.
+  7. SHA-256 of demo-repository/src/calculator.js -> 147B29D9A7CE9F05450C9E27BE350B7CEADAE5A3688D53376C45D9F4356DD429 (unchanged from FEAT-001).
+  No real Gemini or Tirion call was made by FEAT-003.
 
 ==================================================
 Phase 5 - Advanced validation and quality gates (promt.txt section 13)
 ==================================================
-Status: NOT STARTED
-Verified: -
-Verification commands: -
-Blocker: -
+Status: PARTIAL
+Scope: FEAT-003 plan items 5.1 to 5.7.
+Implemented:
+  - 5.1 src/validators/types.ts defines ValidationPlugin and the outcomes passed, failed, skipped and blocked, each with a reason. src/services/quality-gate.service.ts provides QualityGate.registerValidator and runGate. The gate passes only when no required plugin is failed or blocked. A plugin that throws is recorded as failed.
+  - 5.2 Built-in validators in src/validators/: syntax (wraps checkSyntax), unit-tests (wraps runTests), typescript (tsc --noEmit -p, skipped without tsconfig.json), build (npm run build, skipped without a build script), eslint (skipped without an ESLint config or installed ESLint), patch-limits (at most 5 files, 10 KB per file, at most 20% of lines changed), protected-files (tests/**, package.json, lockfiles, .env*).
+  - 5.3 test-identity (test names from a TAP run, before and after; removed or renamed names fail), secret-scan (redact on patched files only; a finding names the file, never the matched text), duplicate-repair (normalizedRepairHash checked against an injected read-only store).
+  - 5.4 dependency-scan runs npm audit --omit=dev --json through runBounded. Any audit error, such as a missing lockfile or an unreachable registry, is blocked. The gate fails on critical or high findings.
+  - 5.5 coverage runs node --test --experimental-test-coverage before and after the patch and reads the all-files line. It fails when coverage falls. An unreadable run is blocked with the reason.
+  - 5.6 sonarqube: without SONAR_HOST_URL and SONAR_TOKEN the result is blocked with "SonarQube not configured", and no network call is made. With both set, the result is still blocked, because no scanner run for the patched code exists. SonarQube status: BLOCKED.
+  - 5.7 Tests: tests/unit/quality-gate.test.ts, validators.test.ts, validators-identity.test.ts, dependency-scan.test.ts, coverage.test.ts and sonarqube-gate.test.ts. All 52 tests in the six files pass (exit 0).
+Live validator statuses (real Node v26 run, outside the repo): the gate ran on a temp workspace copied from demo-repository. The add() correction was applied there, and all 13 validators were registered.
+  syntax passed (1 file passes node --check)
+  typescript skipped (no tsconfig.json in workspace)
+  unit-tests passed (5 of 5 tests)
+  build skipped (no build script)
+  eslint skipped (no ESLint config)
+  patch-limits passed (1 file, within limits)
+  protected-files passed
+  test-identity passed (5 baseline test names preserved)
+  secret-scan passed
+  duplicate-repair passed (empty store)
+  dependency-scan blocked (npm audit did not complete: ENOLOCK, no lockfile in the fixture workspace)
+  coverage passed (100% to 100%)
+  sonarqube blocked (SonarQube not configured; optional, required=false)
+  Gate result: passed=false, because dependency-scan is required and blocked.
+  Live control: dependency-scan on a temp project with a lockfile returned passed (0 critical, 0 high, 0 moderate, 0 low). The npm registry is reachable from this host.
+Deviations from the plan:
+  - eslint runs node_modules/eslint/bin/eslint.js and gates on that file. The .bin shim cannot be spawned without a shell on Windows.
+  - build and dependency-scan run npm's CLI script with the current Node binary, for the same reason. The npm CLI is located from npm_execpath or the Node install directory.
+  - patch-limits compares lines by position. An inserted line shifts later lines and can overcount changed lines.
+  - sonarqube with both variables set is blocked, not implemented. A project status describes the last analysis, not the patched code.
+  - Source discovery follows one hop of imports (see Phase 4).
+Not done, so Phase 5 stays PARTIAL:
+  - The quality gate is not called from validateRepair or the repair orchestrator. FEAT-003 has no step for wiring it in.
+  - No integration-test or regression-test validators. The plan lists neither.
+  - SonarQube analysis: BLOCKED (no server, no scanner run).
+  - dependency-scan: BLOCKED on fixture workspaces, which have no lockfile. It passes only on a project that has a lockfile.
+  - The duplicate-repair store is injected. No persistent store exists yet.
+Verification: see the Phase 4 section, command list items 1 to 7 (typecheck, FEAT-003 unit set, failure-collector, full unit folder, test runner, npm audit, calculator hash).
+Blocker: SonarQube (no server). dependency-scan on the fixture (no lockfile in the workspace). The gate is not wired into the repair pipeline.
 
 ==================================================
 Phase 6 - GitHub and CI/CD integration (promt.txt section 14)

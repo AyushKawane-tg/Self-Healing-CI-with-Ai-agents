@@ -27,7 +27,7 @@ async function main() {
 
     assert.equal(
         context.category,
-        "assertion_failure"
+        "test_failure"
     );
 
     assert.equal(

@@ -7,33 +7,101 @@ import type {
     TestResult
 } from "../types/test-result.types.js";
 
+interface CategoryRule {
+
+    category: FailureCategory;
+
+    pattern: RegExp;
+}
+
+// Checked in order. The first match wins, so narrower patterns come first.
+const LOG_RULES: readonly CategoryRule[] = [
+
+    {
+        category: "missing_environment_variable",
+        pattern: /environment variable[^\n]*(?:not set|missing|required)|\bmissing (?:required )?env(?:ironment)? var/i
+    },
+
+    {
+        category: "dependency_error",
+        pattern: /ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|Cannot find (?:module|package)\b/
+    },
+
+    {
+        category: "syntax_error",
+        pattern: /SyntaxError/
+    },
+
+    {
+        category: "type_error",
+        pattern: /\bTS2\d{3}\b/
+    },
+
+    {
+        category: "compilation_error",
+        pattern: /\bTS\d{4,5}\b|compilation (?:failed|error)/i
+    },
+
+    {
+        category: "configuration_error",
+        pattern: /invalid config(?:uration)?|configuration error|ERR_INVALID_CONFIG|Unknown compiler option/i
+    },
+
+    {
+        category: "network_failure",
+        pattern: /ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|socket hang up|fetch failed|network (?:error|failure|unreachable)/i
+    },
+
+    {
+        category: "timeout_failure",
+        pattern: /ETIMEDOUT|timed out|timeout exceeded/i
+    },
+
+    {
+        category: "security_vulnerability",
+        pattern: /\bCVE-\d{4}-\d+\b|\bvulnerabilit(?:y|ies)\b|\bunauthori[sz]ed\b|\bforbidden\b|security policy/i
+    },
+
+    {
+        category: "quality_gate_failure",
+        pattern: /quality gate[^\n]*(?:failed|ERROR)/i
+    },
+
+    {
+        category: "build_failure",
+        pattern: /\bbuild (?:failed|error)\b/i
+    },
+
+    {
+        category: "infrastructure_failure",
+        pattern: /\bEACCES\b|\bEPERM\b|\bENOSPC\b|\bENOMEM\b|out of memory|service unavailable|docker daemon/i
+    },
+
+    {
+        category: "test_failure",
+        pattern: /ERR_ASSERTION|AssertionError|\bfail [1-9]\d*\b/
+    }
+];
+
 export function classifyFailure(
     result: TestResult
 ): FailureCategory {
 
-    const logs = result.stdout + "\n" + result.stderr;
-
     if (result.status === "timeout") {
-        return "timeout";
+        return "timeout_failure";
     }
 
     if (result.status === "execution_error") {
-        return "execution_error";
+        return "infrastructure_failure";
     }
 
-    if (/ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND/.test(logs)) {
-        return "dependency_error";
-    }
+    const logs = result.stdout + "\n" + result.stderr;
 
-    if (/SyntaxError/.test(logs)) {
-        return "syntax_error";
-    }
+    const rule = LOG_RULES.find(
+        candidate => candidate.pattern.test(logs)
+    );
 
-    if (/ERR_ASSERTION|AssertionError/.test(logs)) {
-        return "assertion_failure";
-    }
-
-    return "unknown";
+    return rule?.category ?? "unknown";
 }
 
 export function extractFailedTests(
@@ -52,8 +120,9 @@ export function extractFailedTests(
             /^(.+):(\d+):(\d+)\r?$/m
         );
 
+        // \u2716 is the failure marker in the Node spec reporter.
         const name = block.match(
-            /^✖\s+(.+?)(?:\s+\([\d.]+ms\))?\r?$/m
+            /^\u2716\s+(.+?)(?:\s+\([\d.]+ms\))?\r?$/m
         );
 
         const errorCode = block.match(

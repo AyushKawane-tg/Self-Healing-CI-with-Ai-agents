@@ -1,11 +1,8 @@
-export type DiagnosisCategory =
-    | "logical_bug"
-    | "syntax_error"
-    | "dependency_error"
-    | "configuration_error"
-    | "infrastructure_error"
-    | "test_error"
-    | "unknown";
+import type {
+    FailureCategory
+} from "./failure-context.types.js";
+
+export type DiagnosisCategory = FailureCategory;
 
 export type RiskLevel =
     | "low"

@@ -1,0 +1,34 @@
+✖ should add two numbers (1.5928ms)
+✔ should subtract two numbers (0.1302ms)
+✔ should multiply two numbers (0.0697ms)
+✔ should divide two numbers (0.0808ms)
+✔ should reject division by zero (0.3347ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 166.1409
+
+✖ failing tests:
+
+test at tests\calculator.test.js:11:1
+✖ should add two numbers (1.5928ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  2 !== 8
+  
+      at TestContext.<anonymous> (file:///c:/Users/AyushKawane/Projects/agentic-cicd/demo-repository/tests/calculator.test.js:12:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.start (node:internal/test_runner/test:1306:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:363:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 8,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

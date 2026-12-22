@@ -76,7 +76,7 @@ export async function createBaselineContext(): Promise<FailureContext> {
 
         repository: "calculator-demo",
 
-        category: "assertion_failure",
+        category: "test_failure",
 
         timestamp: new Date().toISOString(),
 
