@@ -13,6 +13,19 @@ import type {
     TestResult
 } from "../../../src/types/test-result.types.js";
 
+import type {
+    Diagnosis
+} from "../../../src/types/diagnosis.types.js";
+
+import type {
+    ValidationCheck,
+    ValidationResult
+} from "../../../src/types/validation.types.js";
+
+import type {
+    Workspace
+} from "../../../src/types/workspace.types.js";
+
 import {
     hashContent
 } from "../../../src/utils/hash.util.js";
@@ -136,4 +149,192 @@ export function createBaselineResult(
 export function correctCalculator(source: string): string {
 
     return source.replace("return a - b;", "return a + b;");
+}
+
+// A repairable logical_bug diagnosis for the calculator fixture.
+export function createBaselineDiagnosis(
+
+    context: FailureContext
+
+): Diagnosis {
+
+    return {
+
+        failureId: context.failureId,
+
+        category: "logical_bug",
+
+        summary: "add() subtracts its operands",
+
+        rootCause: "The add function returns a - b instead of a + b",
+
+        affectedFiles: ["src/calculator.js"],
+
+        affectedFunctions: ["add"],
+
+        evidence: ["should add two numbers failed: expected 5, actual -1"],
+
+        repairStrategy: "Replace the subtraction with addition",
+
+        validationSteps: ["Run node --test in the workspace"],
+
+        repairable: true,
+
+        riskLevel: "low",
+
+        confidence: 0.95,
+
+        requiresHumanApproval: true
+    };
+}
+
+// Builds a validation result. A passing one has the 5 of 5 after-run.
+export function createValidation(
+
+    context: FailureContext,
+
+    workspace: Workspace,
+
+    before: TestResult,
+
+    options: {
+
+        passed: boolean;
+
+        repairId: string;
+
+        error?: string;
+
+        checks?: ValidationCheck[];
+    }
+
+): ValidationResult {
+
+    const checks: ValidationCheck[] = options.checks ?? [
+
+        {
+            name: options.passed ? "Pass rate improved" : "Syntax: src/calculator.js",
+
+            passed: options.passed,
+
+            details: options.passed ? "Pass rate: 80% to 100%" : "Unexpected token"
+        }
+    ];
+
+    if (!options.passed) {
+
+        return {
+
+            validationId: randomUUID(),
+
+            failureId: context.failureId,
+
+            repairId: options.repairId,
+
+            workspaceId: workspace.workspaceId,
+
+            success: false,
+
+            status: "rejected",
+
+            checks,
+
+            syntaxResults: [],
+
+            before,
+
+            after: null,
+
+            comparison: null,
+
+            requiresHumanApproval: true,
+
+            error: options.error ?? "Syntax: src/calculator.js: Unexpected token",
+
+            durationMs: 0,
+
+            timestamp: new Date().toISOString()
+        };
+    }
+
+    const after: TestResult = {
+
+        success: true,
+
+        status: "passed",
+
+        exitCode: 0,
+
+        totalTests: 5,
+
+        passedTests: 5,
+
+        failedTests: 0,
+
+        skippedTests: 0,
+
+        cancelledTests: 0,
+
+        stdout: "",
+
+        stderr: "",
+
+        error: null,
+
+        durationMs: 0,
+
+        timestamp: context.timestamp
+    };
+
+    return {
+
+        validationId: randomUUID(),
+
+        failureId: context.failureId,
+
+        repairId: options.repairId,
+
+        workspaceId: workspace.workspaceId,
+
+        success: true,
+
+        status: "validated",
+
+        checks,
+
+        syntaxResults: [],
+
+        before,
+
+        after,
+
+        comparison: {
+
+            totalTestsBefore: 5,
+
+            totalTestsAfter: 5,
+
+            passedBefore: 4,
+
+            passedAfter: 5,
+
+            failedBefore: 1,
+
+            failedAfter: 0,
+
+            passRateBefore: 80,
+
+            passRateAfter: 100,
+
+            improvementPercentagePoints: 20
+        },
+
+        requiresHumanApproval: true,
+
+        error: null,
+
+        durationMs: 0,
+
+        timestamp: new Date().toISOString()
+    };
 }

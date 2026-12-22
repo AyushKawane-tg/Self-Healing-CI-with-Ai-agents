@@ -22,6 +22,14 @@ export interface RepairProposal {
     requiresHumanApproval: true;
 }
 
+// transient: provider timeout or rate limit, retry after a delay.
+// invalid_repair: the model output is unusable, retry with feedback.
+// policy: unauthorized or out-of-policy request, do not retry.
+export type RepairErrorKind =
+    | "transient"
+    | "invalid_repair"
+    | "policy";
+
 export interface RepairResult {
 
     success: boolean;
@@ -31,6 +39,8 @@ export interface RepairResult {
     rawOutput: string;
 
     error: string | null;
+
+    errorKind: RepairErrorKind | null;
 
     durationMs: number;
 

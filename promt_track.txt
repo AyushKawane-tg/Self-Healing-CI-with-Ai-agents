@@ -76,18 +76,45 @@ Blocker / PARTIAL:
 ==================================================
 Phase 3.8 - Bounded retry mechanism (promt.txt section 9)
 ==================================================
-Status: NOT STARTED
-Verified: -
-Verification commands: -
-Blocker: -
+Status: COMPLETED
+Scope: FEAT-002 plan items 3.8.1 to 3.8.5. The unit suite runs offline with injected mock generators, validators, clocks, and sleep.
+Implemented:
+  - 3.8.1 src/types/retry.types.ts (RetryConfig, JobBudget, AttemptRecord, RetryOutcome, TransientProviderError). src/config/retry.config.ts sets the defaults maxAttempts 3, maxModelRequests 3, maxExecutions 3, jobDeadlineMs 600000, backoffBaseMs 1000, backoffMaxMs 30000. Each value can be overridden by a RETRY_* environment variable. loadRetryConfig validates on load: positive integers, count ceiling 10, base not above cap.
+  - 3.8.2 src/utils/redact.util.ts. redact() masks Gemini-style AIza keys, AKIA key IDs, bearer tokens, PEM private key blocks, password/token/secret assignments, and env values of 8+ characters for names ending in KEY, TOKEN, SECRET, or PASSWORD. boundLog() keeps the head and tail of a log.
+  - 3.8.3 src/services/repair.service.ts takes an optional feedback array, added to the prompt as data. RepairResult.errorKind is transient, invalid_repair, or policy. src/providers/tirion.provider.ts classifyTirionFailure throws TransientProviderError on a null exit code (timeout or kill) or on rate-limit text. Other provider errors are policy, so they are not retried.
+  - 3.8.4 src/services/retry.service.ts: classifyOutcome, backoffDelayMs (full jitter, capped), normalizedRepairHash (CRLF, trailing whitespace, and order normalized, then SHA-256), and Budget (attempts, model requests, executions, deadline).
+  - 3.8.5 src/services/repair-orchestrator.service.ts runRepairJob(deps). Each attempt gets a fresh workspace, destroyed in a finally. Invalid attempts feed their reason into the next generation. Duplicate proposals are never executed. Budget exhaustion returns status escalated. Policy violations return status stopped with no retry. Transient failures wait through the injected sleep.
+Verification commands (actual results):
+  1. npm run typecheck -> exit 0.
+  2. node --import tsx --test tests/unit/redact.test.ts tests/unit/repair-service.test.ts tests/unit/retry.test.ts tests/unit/repair-orchestrator.test.ts tests/unit/report.test.ts -> exit 0. 5 files, 58 tests, 58 pass, 0 fail, 0 skipped.
+  3. node --import tsx --test tests/unit/*.test.ts (full unit folder, regression) -> exit 0. 87 tests, 86 pass, 0 fail, 1 skipped (the FEAT-001 file-symlink case; this host lacks symlink privilege).
+  4. npx tsx tests/test-runner.test.ts (offline regression) -> exit 0, "[System] Test runner integration PASSED".
+  Not run: tests/repair-validation.test.ts and other real Gemini or Tirion scripts. FEAT-002 does not require them, and they use API quota.
+Decisions recorded in FEAT-002 findings:
+  - Non-transient generator errors are classified as policy and are not retried. This is fail-closed: an unknown provider failure, including an empty Tirion response, stops the job.
+  - Allowlist gate rejections, integrity checks, and correlation checks are policy stops. Other validation rejections (syntax, failing tests, timeout) are retried with feedback.
+  - AttemptRecord.diagnosisId comes from RepairJob.diagnosisId. The Diagnosis type has no ID field.
+Blocker: none.
 
 ==================================================
 Phase 3.9 - Repair report generation (promt.txt section 10)
 ==================================================
-Status: NOT STARTED
-Verified: -
-Verification commands: -
-Blocker: -
+Status: COMPLETED
+Scope: FEAT-002 plan items 3.9.1 to 3.9.3.
+Implemented:
+  - 3.9.1 src/types/report.types.ts: job ID, repository, failure ID and category, bounded and redacted logs, diagnosis, affected files and functions, proposed changes with original and updated hashes, unified diff, attempt history, before and after metrics, validation checks, duration, model usage, quality gates (null until Phase 5), final status, and requiresHumanApproval true.
+  - 3.9.2 src/services/report.service.ts: buildReport, renderMarkdown, unifiedDiff (git diff --no-index --unified=3 through runBounded, shell disabled, exit 1 treated as normal), and persistReport (writes reports/<jobId>/report.json, report.md, validated.patch). Every text field passes through redact. If git cannot run, the diff is null, the error is recorded, and finalStatus is validated_diff_unavailable. Job IDs are validated against a path-safe pattern.
+  - 3.9.3 runRepairJob calls persistReport while the workspace still exists, before destroyWorkspace in its finally. The orchestrator test asserts report.json and validated.patch still exist after cleanup.
+Verification commands (actual results):
+  1. npm run typecheck -> exit 0.
+  2. node --import tsx --test tests/unit/report.test.ts -> exit 0. 9 tests pass. Covers the diff headers, the git-missing path, the Markdown sections, a planted fake key and bearer token absent from report.json, report.md, and validated.patch, and job ID rejection.
+  3. node --import tsx --test tests/unit/repair-orchestrator.test.ts -> exit 0. 10 tests pass, including the report-after-cleanup assertion.
+  4. The FEAT-002 acceptance command (Phase 3.8 section, item 2) -> exit 0, 58 of 58 pass.
+Notes:
+  - Model usage is null, with modelUsageReason set. The omega-core RunOutput type has usage, but the diagnosis service does not forward it and the Tirion CLI output has none. Populating it needs a change to diagnosis.service.ts, which is outside FEAT-002.
+  - Reports are persisted only for validated jobs, as item 3.9.3 requires. Escalated and stopped jobs return their attempt history through RetryOutcome, not a report file.
+  - The demo-repository fixture is unchanged. SHA-256 of demo-repository/src/calculator.js: 147B29D9A7CE9F05450C9E27BE350B7CEADAE5A3688D53376C45D9F4356DD429.
+Blocker: none.
 
 ==================================================
 Phase 3.10 - End-to-end local integration (promt.txt section 11)
