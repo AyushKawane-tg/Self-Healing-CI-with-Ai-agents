@@ -2,16 +2,23 @@ import {
     mkdtemp,
     mkdir,
     copyFile,
+    lstat,
     readdir,
-    rm
+    readFile,
+    realpath,
+    rm,
+    writeFile
 } from "node:fs/promises";
 
 import { tmpdir } from "node:os";
 
 import {
+    isAbsolute,
     join,
+    relative,
     resolve,
-    dirname
+    dirname,
+    sep
 } from "node:path";
 
 import { randomUUID } from "node:crypto";
@@ -46,6 +53,10 @@ export const ALLOWED_FILES = [
 
     "tests/calculator.test.js"
 ];
+
+// Written at the workspace root. It holds the workspace ID and proves that the
+// directory was created by createWorkspace before deletion is allowed.
+export const WORKSPACE_MARKER = ".agentic-cicd-workspace";
 
 export async function listWorkspaceFiles(
 
@@ -109,7 +120,18 @@ export async function createWorkspace(
         join(tmpdir(), "agentic-cicd-")
     );
 
+    const workspaceId = randomUUID();
+
     try {
+
+        await writeFile(
+
+            join(workspacePath, WORKSPACE_MARKER),
+
+            workspaceId,
+
+            "utf8"
+        );
 
         for (const file of ALLOWED_FILES) {
 
@@ -162,7 +184,7 @@ export async function createWorkspace(
 
         return {
 
-            workspaceId: randomUUID(),
+            workspaceId,
 
             failureId: context.failureId,
 
@@ -188,6 +210,74 @@ export async function createWorkspace(
     }
 }
 
+// Deletion is allowed only for a directory under the OS temp directory whose
+// marker file holds this workspace's ID. Any other path is refused before rm runs.
+export async function assertOwnedWorkspace(
+
+    workspace: Workspace
+
+): Promise<string> {
+
+    const refuse = (reason: string): Error => new Error(
+
+        `Refusing to delete ${workspace.workspacePath}: ${reason}`
+    );
+
+    const tempRoot = await realpath(tmpdir());
+
+    let target: string;
+
+    try {
+
+        target = await realpath(workspace.workspacePath);
+
+    } catch {
+
+        throw refuse("path does not exist");
+    }
+
+    const rel = relative(tempRoot, target);
+
+    if (
+        !rel ||
+        rel === ".." ||
+        rel.startsWith(`..${sep}`) ||
+        isAbsolute(rel)
+    ) {
+        throw refuse("path is not under the OS temp directory");
+    }
+
+    const metadata = await lstat(target);
+
+    if (!metadata.isDirectory()) {
+
+        throw refuse("path is not a directory");
+    }
+
+    let marker: string;
+
+    try {
+
+        marker = await readFile(
+
+            join(target, WORKSPACE_MARKER),
+
+            "utf8"
+        );
+
+    } catch {
+
+        throw refuse("ownership marker is missing");
+    }
+
+    if (marker !== workspace.workspaceId) {
+
+        throw refuse("ownership marker does not match the workspace ID");
+    }
+
+    return target;
+}
+
 export async function destroyWorkspace(
 
     workspace: Workspace
@@ -199,7 +289,9 @@ export async function destroyWorkspace(
         return;
     }
 
-    await rm(workspace.workspacePath, {
+    const target = await assertOwnedWorkspace(workspace);
+
+    await rm(target, {
 
         recursive: true,
 

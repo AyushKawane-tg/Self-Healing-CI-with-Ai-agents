@@ -6,36 +6,36 @@ import { join } from "node:path";
 
 import {
     runTests
-} from "../src/services/test-runner.service.js";
+} from "../../src/services/test-runner.service.js";
 
 import {
     collectFailureContext
-} from "../src/services/failure-collector.service.js";
+} from "../../src/services/failure-collector.service.js";
 
 import {
     diagnoseFailure
-} from "../src/services/diagnosis.service.js";
+} from "../../src/services/diagnosis.service.js";
 
 import {
     generateRepair
-} from "../src/services/repair.service.js";
+} from "../../src/services/repair.service.js";
 
 import {
     tirionGenerator
-} from "../src/providers/tirion.provider.js";
+} from "../../src/providers/tirion.provider.js";
 
 import {
     createWorkspace,
     destroyWorkspace
-} from "../src/services/workspace.service.js";
+} from "../../src/services/workspace.service.js";
 
 import {
     applyRepair
-} from "../src/services/patch-executor.service.js";
+} from "../../src/services/patch-executor.service.js";
 
 import {
     hashFile
-} from "../src/utils/hash.util.js";
+} from "../../src/utils/hash.util.js";
 
 async function main() {
 

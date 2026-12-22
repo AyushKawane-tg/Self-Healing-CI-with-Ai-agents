@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 
 import {
     runTests
-} from "../src/services/test-runner.service.js";
+} from "../../src/services/test-runner.service.js";
 
 import {
     collectFailureContext
-} from "../src/services/failure-collector.service.js";
+} from "../../src/services/failure-collector.service.js";
 
 async function main() {
 

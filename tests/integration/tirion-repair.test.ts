@@ -6,23 +6,23 @@ import { createHash } from "node:crypto";
 
 import {
     runTests
-} from "../src/services/test-runner.service.js";
+} from "../../src/services/test-runner.service.js";
 
 import {
     collectFailureContext
-} from "../src/services/failure-collector.service.js";
+} from "../../src/services/failure-collector.service.js";
 
 import {
     diagnoseFailure
-} from "../src/services/diagnosis.service.js";
+} from "../../src/services/diagnosis.service.js";
 
 import {
     generateRepair
-} from "../src/services/repair.service.js";
+} from "../../src/services/repair.service.js";
 
 import {
     tirionGenerator
-} from "../src/providers/tirion.provider.js";
+} from "../../src/providers/tirion.provider.js";
 
 async function main() {
 

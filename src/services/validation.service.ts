@@ -49,8 +49,13 @@ import {
 
 import {
     ALLOWED_FILES,
+    WORKSPACE_MARKER,
     listWorkspaceFiles
 } from "./workspace.service.js";
+
+import {
+    logger
+} from "../utils/logger.js";
 
 const MANIFEST_PATH = "package.json";
 
@@ -443,10 +448,11 @@ export async function validateRepair(
 
         // 4. Verify the workspace holds only allowed files.
 
-        const inventory = await listWorkspaceFiles(
+        // The ownership marker is written by createWorkspace, so it is not an extra file.
+        const inventory = (await listWorkspaceFiles(
 
             workspace.workspacePath
-        );
+        )).filter(file => file !== WORKSPACE_MARKER);
 
         const unauthorized = inventory.filter(
 
@@ -522,8 +528,14 @@ export async function validateRepair(
 
         // 7. Execute tests inside patched workspace.
 
-        console.log(
-            "[Validation] Executing repaired application tests"
+        logger.info(
+            "Executing repaired application tests",
+            {
+                validationId,
+                failureId: context.failureId,
+                workspaceId: workspace.workspaceId,
+                repairId: patch.repairId
+            }
         );
 
         after = await testRunner({

@@ -5,6 +5,8 @@ import {
 
 import { executeTirion } from "./tirion.tool.js";
 
+import { logger } from "../utils/logger.js";
+
 export const invokeTirionTool = tool({
 
     name: "invoke_tirion",
@@ -30,14 +32,17 @@ export const invokeTirionTool = tool({
 
     async execute() {
 
-        console.log("[Omega] Delegating task to Tirion");
+        logger.info("Delegating task to Tirion");
 
         const result = await executeTirion({
             prompt: "Reply with exactly: tirion-ok",
             timeoutMs: 60000
         });
 
-        console.log("[Tirion] Execution completed");
+        logger.info("Tirion execution completed", {
+            success: result.success,
+            durationMs: result.durationMs
+        });
 
         return {
             success: result.success,

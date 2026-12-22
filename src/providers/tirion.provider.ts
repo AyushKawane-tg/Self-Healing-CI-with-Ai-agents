@@ -15,6 +15,10 @@ import {
     TransientProviderError
 } from "../types/retry.types.js";
 
+import {
+    logger
+} from "../utils/logger.js";
+
 import type {
     RepairGenerator
 } from "../services/repair.service.js";
@@ -61,8 +65,8 @@ export const tirionGenerator: RepairGenerator =
 
         try {
 
-            console.log(
-                "[Tirion] Starting restricted repair generation"
+            logger.info(
+                "Starting restricted repair generation"
             );
 
             const result = await executeTirion({
@@ -78,7 +82,7 @@ export const tirionGenerator: RepairGenerator =
 
                 throw classifyTirionFailure(
                     result.exitCode,
-                    result.error
+                    result.error ?? ""
                 );
             }
 
@@ -89,8 +93,9 @@ export const tirionGenerator: RepairGenerator =
                 );
             }
 
-            console.log(
-                `[Tirion] Completed in ${result.durationMs} ms`
+            logger.info(
+                "Repair generation completed",
+                { durationMs: result.durationMs }
             );
 
             return result.output;

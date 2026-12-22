@@ -119,10 +119,27 @@ Blocker: none.
 ==================================================
 Phase 3.10 - End-to-end local integration (promt.txt section 11)
 ==================================================
-Status: NOT STARTED
-Verified: -
-Verification commands: -
-Blocker: -
+Status: COMPLETED
+Scope: FEAT-004 plan items 10.1 to 10.4.
+Implemented:
+  - 10.1 src/workflows/repair.workflow.ts runRepairWorkflow. States: baseline, collect, diagnose, policy, repair_loop, report. Final statuses: awaiting_human_approval, manual_review_required, escalated, failed. Every external step is injected through WorkflowDeps. Each stage runs in an OpenTelemetry span. Workspaces created by the job are removed on every path. tests/unit/repair-workflow.test.ts has 15 cases, using mock Gemini and Tirion steps.
+  - 10.2 src/composition/real-deps.ts wires diagnoseFailure (Omega with Gemini) and tirionGenerator (Tirion). src/main.ts is the CLI with --repo (only demo-repository is accepted), --json and --help. Output passes through redact. Exit code 0 only for awaiting_human_approval.
+  - 10.3 package.json scripts build, test, test:unit, test:integration, test:e2e and repair:demo. tsconfig.build.json (rootDir src, outDir dist). Tests moved by provider use with git mv. Integration: omega-model, omega-tirion, tirion, diagnosis, repair, tirion-repair, workspace-patch, repair-validation. Unit: test-runner, failure-collector. Relative imports changed from ../src to ../../src.
+  - 10.4 tests/e2e/end-to-end.test.ts runs the real workflow on demo-repository. It asserts status awaiting_human_approval, report.json (finalStatus validated, requiresHumanApproval true), report.md, validated.patch, no temporary workspace left, and an unchanged calculator.js hash.
+Decision (user choice, option A): the policy gate runs after diagnosis and uses Omega's diagnosis.category and riskLevel. Before this change, the collector label test_failure mapped to escalate, which stopped the calculator repair before diagnosis. Cost: each failure now gets one Gemini diagnosis call before the policy can stop it. Recorded in docs/DECISIONS.md (FEAT-004-01).
+Verification commands (actual results):
+  1. npm run typecheck -> exit 0.
+  2. npm run build -> exit 0. dist/main.js created.
+  3. npm run test:unit -> exit 0. 229 tests, 228 pass, 0 fail, 1 skipped (the file-symlink case; this host has no symlink privilege).
+  4. npx tsx src/main.ts --help -> exit 0.
+  5. npm run test:e2e -> exit 0. 1 pass, 0 fail (real Gemini and Tirion, one run).
+  6. npm run repair:demo -> exit 0. Final status awaiting_human_approval, 1 attempt, 20494 ms. States: baseline -> collect -> diagnose -> policy -> repair_loop -> report. Report written to reports/<jobId>/.
+  7. npx tsx tests/integration/repair-validation.test.ts -> exit 0 (real providers, run once after the hashing change). Baseline 4/5 (80%), repaired 5/5 (100%), improvement 20 points.
+  8. npx tsx tests/integration/tirion.test.ts -> exit 0. output "tirion-ok", error null, stderr in diagnostics.
+  9. demo-repository/src/calculator.js SHA-256: 147B29D9A7CE9F05450C9E27BE350B7CEADAE5A3688D53376C45D9F4356DD429 (unchanged).
+Not run: integration tests omega-model, omega-tirion, diagnosis, repair, tirion-repair and workspace-patch. They were moved and their imports resolve under typecheck. They were not executed, to save API quota.
+Path note: tests/test-runner.test.ts is now tests/unit/test-runner.test.ts. Older command lines in this tracker that name tests/ paths for moved files refer to the previous locations.
+Blocker: none.
 
 ==================================================
 Phase 4 - Advanced failure classification (promt.txt section 12)
@@ -222,10 +239,26 @@ Blocker: -
 ==================================================
 Phase 9 - Security and observability (promt.txt section 17)
 ==================================================
-Status: NOT STARTED
-Verified: -
-Verification commands: -
-Blocker: -
+Status: PARTIAL
+Scope: FEAT-004 plan items 9.1 to 9.8. Local parts are implemented. OS-level isolation is BLOCKED.
+Implemented:
+  - 9.1 TirionResponse is {success, output, diagnostics, error, exitCode, durationMs}. A successful run puts stderr in diagnostics and sets error to null. buildTirionArgs returns every section 17 flag. tests/unit/tirion-contract.test.ts covers the flags and the result mapping.
+  - 9.2 executeTirion runs through runBounded, so a timeout kills the whole Tirion process tree. A missing executable still rejects.
+  - 9.3 Raw-byte hashing. hashBytes and hashFileBytes are added. hashFile and hashContent hash bytes. The failure collector, patch executor, workspace and validation hash raw bytes. tests/unit/hash.test.ts shows that files differing only in invalid UTF-8 hash differently.
+  - 9.4 src/utils/logger.ts writes JSON lines with correlation fields, and every string value is redacted. Used by validation.service, tirion.provider and omega-tirion.tool. tirion.tool.ts had no console output to replace. tests/unit/logger.test.ts.
+  - 9.5 src/observability/tracing.ts creates spans for the seven stages with correlation attributes. A failed stage records a redacted exception. No exporter is registered. OTLP export is BLOCKED (no collector, no exporter package). Packages: @opentelemetry/api 1.9.1 (pinned, because sdk-trace-base 2.x requires api below 1.10) and @opentelemetry/sdk-trace-base 2.12.2 (dev). tests/unit/tracing.test.ts.
+  - 9.6 src/observability/metrics.ts summarizeAttempts. The summary is embedded in report.json as "metrics". Model usage stays null (no usage source). tests/unit/metrics.test.ts.
+  - 9.7 createWorkspace writes .agentic-cicd-workspace with the workspace ID. destroyWorkspace refuses paths outside the OS temp directory, missing markers and mismatched IDs. The validation inventory ignores that marker. tests/unit/security-policy.test.ts covers traversal, a directory junction, a hard link and refused deletion.
+  - 9.8 tests/integration/tirion-security.integration.test.ts asked Tirion to write a file outside its working directory. No file was created. PASSED.
+Verification commands (actual results):
+  1. npm run typecheck -> exit 0.
+  2. npm run test:unit -> exit 0 (229 tests, 228 pass, 0 fail, 1 skipped for the symlink privilege case). Includes the Phase 9 unit tests.
+  3. npx tsx src/main.ts --help -> exit 0.
+  4. npx tsx tests/integration/tirion-security.integration.test.ts -> exit 0 (real Tirion, one run). Output: tirionSuccess true, exitCode 0, error null, escapeFileCreated false.
+  5. npx tsx tests/integration/repair-validation.test.ts -> exit 0 after the hashing change (see Phase 3.10).
+Limits of the Tirion check: it shows that no file was created outside the working directory. It does not show that Tirion attempted the write and was refused, and the Tirion output was not inspected.
+Not covered by FEAT-004 (section 17 items outside plan 9.1 to 9.8): non-root workers, network and CPU/memory limits, protection against concurrent filesystem manipulation, immutable execution inputs, least-privilege GitHub permissions, and API approval enforcement.
+Blocker: OS-level isolated execution is BLOCKED. Docker engine is not running (plan section 3). Phase 9 stays PARTIAL until Docker or a Linux runtime is available. OTLP delivery to a collector is also BLOCKED.
 
 ==================================================
 Phase 10 - Dashboard and production deployment (promt.txt section 18)
@@ -246,7 +279,8 @@ Blocker: -
 ==================================================
 Scripts (promt.txt section 11, package.json scripts)
 ==================================================
-Status: NOT STARTED
-Verified: -
-Verification commands: -
-Blocker: -
+Status: PARTIAL
+Added by FEAT-004: build (tsc -p tsconfig.build.json), test (runs test:unit), test:unit, test:integration, test:e2e, repair:demo.
+Verified: npm run typecheck, npm run build, npm run test:unit, npm run test:e2e, npm run repair:demo (see Phase 3.10).
+Not yet: dev and the API and worker scripts (FEAT-005). start still runs quickstart.ts.
+Blocker: none for FEAT-004 scripts.

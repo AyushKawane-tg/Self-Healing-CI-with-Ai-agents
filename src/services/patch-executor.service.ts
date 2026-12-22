@@ -25,7 +25,7 @@ import {
 } from "../utils/path.util.js";
 
 import {
-    hashContent
+    hashBytes
 } from "../utils/hash.util.js";
 
 export async function applyRepair(
@@ -91,7 +91,7 @@ export async function applyRepair(
 
             absolutePath: string;
 
-            originalContent: string;
+            originalBytes: number;
 
             originalHash: string;
 
@@ -151,15 +151,15 @@ export async function applyRepair(
                 change.path
             );
 
-            const originalContent = await readFile(
+            const originalBytes = await readFile(
 
-                absolutePath,
-
-                "utf8"
+                absolutePath
             );
 
-            const currentHash = hashContent(
-                originalContent
+            const originalContent = originalBytes.toString("utf8");
+
+            const currentHash = hashBytes(
+                originalBytes
             );
 
             if (currentHash !== change.originalHash) {
@@ -183,7 +183,7 @@ export async function applyRepair(
 
                 absolutePath,
 
-                originalContent,
+                originalBytes: originalBytes.length,
 
                 originalHash: currentHash,
 
@@ -205,20 +205,18 @@ export async function applyRepair(
                 "utf8"
             );
 
-            const writtenContent = await readFile(
+            const writtenBytes = await readFile(
 
-                change.absolutePath,
-
-                "utf8"
+                change.absolutePath
             );
 
-            const updatedHash = hashContent(
-                writtenContent
+            const updatedHash = hashBytes(
+                writtenBytes
             );
 
             if (
-                updatedHash !== hashContent(
-                    change.newContent
+                updatedHash !== hashBytes(
+                    Buffer.from(change.newContent, "utf8")
                 )
             ) {
                 throw new Error(
@@ -234,15 +232,9 @@ export async function applyRepair(
 
                 updatedHash,
 
-                sizeBefore: Buffer.byteLength(
-                    change.originalContent,
-                    "utf8"
-                ),
+                sizeBefore: change.originalBytes,
 
-                sizeAfter: Buffer.byteLength(
-                    writtenContent,
-                    "utf8"
-                )
+                sizeAfter: writtenBytes.length
             });
         }
 

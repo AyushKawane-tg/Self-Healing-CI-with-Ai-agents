@@ -61,6 +61,10 @@ import {
 } from "../utils/process.util.js";
 
 import {
+    summarizeAttempts
+} from "../observability/metrics.js";
+
+import {
     boundLog,
     redact
 } from "../utils/redact.util.js";
@@ -455,6 +459,13 @@ export async function buildReport(
         },
 
         attempts: input.attempts,
+
+        metrics: summarizeAttempts(
+
+            input.attempts,
+
+            input.durationMs
+        ),
 
         testMetrics: {
 

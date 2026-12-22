@@ -4,7 +4,13 @@
   "type": "module",
   "scripts": {
     "start": "tsx quickstart.ts",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
+    "test": "npm run test:unit",
+    "test:unit": "node --import tsx --test \"tests/unit/**/*.test.ts\"",
+    "test:integration": "node --import tsx --test \"tests/integration/**/*.test.ts\"",
+    "test:e2e": "node --import tsx --test \"tests/e2e/**/*.test.ts\"",
+    "repair:demo": "tsx src/main.ts --repo demo-repository",
     "validate": "omega validate --spec omega.agent.json --json",
     "workflow": "omega workflow run omega.workflow.json --input \"hello\" --json",
     "framework": "omega framework check .omega/framework/agentic-cicd/omega.framework.json --json",
@@ -13,9 +19,11 @@
   },
   "dependencies": {
     "@future-agi/omega-core": "1.9.0",
+    "@opentelemetry/api": "~1.9.1",
     "dotenv": "^18.0.10"
   },
   "devDependencies": {
+    "@opentelemetry/sdk-trace-base": "^2.12.2",
     "@types/node": "^22.15.21",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3"

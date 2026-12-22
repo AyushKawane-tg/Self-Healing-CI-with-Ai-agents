@@ -6,9 +6,12 @@ import {
 import { resolve } from "node:path";
 
 import {
-    randomUUID,
-    createHash
+    randomUUID
 } from "node:crypto";
+
+import {
+    hashBytes
+} from "../utils/hash.util.js";
 
 import type {
     FailureContext,
@@ -69,27 +72,18 @@ async function collectFile(
         );
     }
 
-    const content = await readFile(
-        absolutePath,
-        "utf8"
-    );
-
-    const hash = createHash("sha256")
-        .update(content)
-        .digest("hex");
+    // The hash covers the raw bytes. The text is only a decoded view of them.
+    const bytes = await readFile(absolutePath);
 
     return {
 
         path: relativePath,
 
-        content,
+        content: bytes.toString("utf8"),
 
-        hash,
+        hash: hashBytes(bytes),
 
-        sizeBytes: Buffer.byteLength(
-            content,
-            "utf8"
-        )
+        sizeBytes: bytes.length
     };
 }
 

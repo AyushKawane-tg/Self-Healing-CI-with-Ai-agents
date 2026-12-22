@@ -37,6 +37,30 @@ export interface ReportChange {
     explanation: string;
 }
 
+// Counts and rates for one repair job. Rates are null when no attempt ran.
+export interface RepairMetrics {
+
+    attempts: number;
+
+    successes: number;
+
+    retries: number;
+
+    validationFailures: number;
+
+    generationFailures: number;
+
+    durationMs: number;
+
+    averageAttemptMs: number | null;
+
+    successRate: number | null;
+
+    retryRate: number | null;
+
+    validationFailureRate: number | null;
+}
+
 export interface ReportModelUsage {
 
     inputTokens: number | null;
@@ -128,6 +152,8 @@ export interface RepairReport {
     };
 
     attempts: AttemptRecord[];
+
+    metrics: RepairMetrics;
 
     testMetrics: {
 

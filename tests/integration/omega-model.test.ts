@@ -6,15 +6,15 @@ import {
 
 import {
     createProviderRegistry
-} from "../src/providers/gemini.provider.js";
+} from "../../src/providers/gemini.provider.js";
 
 import {
     orchestratorAgent
-} from "../src/agents/orchestrator.agent.js";
+} from "../../src/agents/orchestrator.agent.js";
 
 import {
     contentToText
-} from "../src/utils/content.util.js";
+} from "../../src/utils/content.util.js";
 
 async function main() {
 

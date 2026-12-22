@@ -7,13 +7,17 @@ export interface TirionRequest {
     cwd?: string;
 }
 
+// diagnostics holds Tirion's stderr. error holds the failure reason and stays
+// null on success, so a successful run never looks like a failure.
 export interface TirionResponse {
 
     success: boolean;
 
     output: string;
 
-    error: string;
+    diagnostics: string;
+
+    error: string | null;
 
     exitCode: number | null;
 

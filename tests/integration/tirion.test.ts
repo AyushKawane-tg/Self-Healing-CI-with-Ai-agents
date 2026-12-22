@@ -1,4 +1,4 @@
-import { executeTirion } from "../src/tools/tirion.tool.js";
+import { executeTirion } from "../../src/tools/tirion.tool.js";
 
 async function main() {
 
@@ -11,7 +11,9 @@ async function main() {
 
     if (
         !result.success ||
-        !result.output.includes("tirion-ok")
+        !result.output.includes("tirion-ok") ||
+        result.error !== null ||
+        typeof result.diagnostics !== "string"
     ) {
         process.exitCode = 1;
     }
