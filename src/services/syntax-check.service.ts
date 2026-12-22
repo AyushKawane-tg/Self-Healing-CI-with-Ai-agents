@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import { extname, resolve } from "node:path";
 
 import type {
@@ -8,6 +7,10 @@ import type {
 import {
     resolveSafeFile
 } from "../utils/path.util.js";
+
+import {
+    runBounded
+} from "../utils/process.util.js";
 
 const DEFAULT_TIMEOUT_MS = 10000;
 
@@ -116,123 +119,86 @@ export async function checkSyntax(
         );
     }
 
-    return new Promise((resolveResult) => {
+    const run = await runBounded(
 
-        let stdout = "";
-        let stderr = "";
-        let timedOut = false;
-        let processError: string | null = null;
+        process.execPath,
 
-        const child = spawn(
-            process.execPath,
-            ["--check", filePath],
-            {
-                cwd: resolve(workspacePath),
-                shell: false,
-                windowsHide: true,
-                env: {
-                    PATH: process.env.PATH,
-                    SystemRoot: process.env.SystemRoot,
-                    TEMP: process.env.TEMP,
-                    TMP: process.env.TMP
-                }
+        ["--check", filePath],
+
+        {
+            cwd: resolve(workspacePath),
+
+            timeoutMs,
+
+            env: {
+                PATH: process.env.PATH,
+                SystemRoot: process.env.SystemRoot,
+                TEMP: process.env.TEMP,
+                TMP: process.env.TMP
             }
+        }
+    );
+
+    const output = (run.stdout + "\n" + run.stderr).trim();
+
+    if (run.timedOut) {
+
+        return failure(
+            relativePath,
+            startTime,
+            `Syntax check timed out after ${timeoutMs} ms`,
+            run.exitCode,
+            output
         );
+    }
 
-        const timer = setTimeout(() => {
-            timedOut = true;
-            child.kill();
-        }, timeoutMs);
+    if (run.error) {
 
-        child.stdout.setEncoding("utf8");
-        child.stderr.setEncoding("utf8");
+        return failure(
+            relativePath,
+            startTime,
+            run.error,
+            run.exitCode,
+            output
+        );
+    }
 
-        child.stdout.on("data", (data: string) => {
-            stdout += data;
-        });
+    if (run.signal) {
 
-        child.stderr.on("data", (data: string) => {
-            stderr += data;
-        });
+        return failure(
+            relativePath,
+            startTime,
+            `Syntax check terminated: ${run.signal}`,
+            run.exitCode,
+            output
+        );
+    }
 
-        child.on("error", (error) => {
-            processError = error.message;
-        });
+    if (run.exitCode !== 0) {
 
-        child.on("close", (exitCode, signal) => {
+        return failure(
+            relativePath,
+            startTime,
+            firstSyntaxErrorLine(output) ??
 
-            clearTimeout(timer);
+            `node --check exited with code ${run.exitCode}`,
+            run.exitCode,
+            output
+        );
+    }
 
-            const output = (stdout + "\n" + stderr).trim();
+    return {
 
-            if (timedOut) {
+        success: true,
 
-                resolveResult(failure(
-                    relativePath,
-                    startTime,
-                    `Syntax check timed out after ${timeoutMs} ms`,
-                    exitCode,
-                    output
-                ));
+        file: relativePath,
 
-                return;
-            }
+        exitCode: run.exitCode,
 
-            if (processError) {
+        output: truncate(output),
 
-                resolveResult(failure(
-                    relativePath,
-                    startTime,
-                    processError,
-                    exitCode,
-                    output
-                ));
+        error: null,
 
-                return;
-            }
-
-            if (signal) {
-
-                resolveResult(failure(
-                    relativePath,
-                    startTime,
-                    `Syntax check terminated: ${signal}`,
-                    exitCode,
-                    output
-                ));
-
-                return;
-            }
-
-            if (exitCode !== 0) {
-
-                resolveResult(failure(
-                    relativePath,
-                    startTime,
-                    firstSyntaxErrorLine(output) ??
-
-                    `node --check exited with code ${exitCode}`,
-                    exitCode,
-                    output
-                ));
-
-                return;
-            }
-
-            resolveResult({
-
-                success: true,
-
-                file: relativePath,
-
-                exitCode,
-
-                output: truncate(output),
-
-                error: null,
-
-                durationMs: Date.now() - startTime
-            });
-        });
-    });
+        durationMs: Date.now() - startTime
+    };
 }

@@ -33,16 +33,45 @@ Typecheck fixes (pre-existing errors exposed by including src/ and tests/):
     Approval policy is unchanged. The tool is non-destructive, so no approval was required either way.
     tsconfig.json still includes src/**/*.ts and tests/**/*.ts.
 
+Re-verified during FEAT-001 (actual results, after the Phase 3.7 changes):
+  npm run typecheck -> exit 0.
+  npx tsx tests/test-runner.test.ts -> exit 0, "[System] Test runner integration PASSED". 5 total, 4 passed, 1 failed (fixture).
+  npx tsx tests/repair-validation.test.ts -> exit 0 on the second attempt, "[System] Repair validation integration PASSED". Baseline 4/5 (80%), repaired 5/5 (100%), improvement 20. The first attempt exited 1 inside the Gemini diagnosis step ("stream ended before a finish_reason or [DONE]"), before validation ran. This is an external, transient model-stream failure. The retry passed.
+
 Blocker: none.
-Git: nothing committed.
+Git: baseline commit d6bacad "chore: baseline import of existing project" (FEAT-001 item 3.7.1). The Phase 3.7 commit is listed under Phase 3.7.
 
 ==================================================
 Phase 3.7 - Repair validation engine (promt.txt section 8)
 ==================================================
-Status: NOT STARTED
-Verified: -
-Verification commands: -
-Blocker: -
+Status: PARTIAL
+Scope: FEAT-001 (plan items 3.7.1 to 3.7.7). All implementation items are done. One acceptance case is skipped on this host (see Blocker).
+Implemented:
+  - 3.7.1 .gitignore ignores .agents/ and reports/. Baseline commit d6bacad was created from the explicit `git ls-files --others --exclude-standard` list. No `git add .` was used.
+  - 3.7.2 src/services/workspace.service.ts exports ALLOWED_FILES and listWorkspaceFiles(root), which lists regular files recursively. src/utils/path.util.ts resolveSafeFile rejects files with nlink > 1 (hard links).
+  - 3.7.3 src/utils/process.util.ts adds runBounded(command, args, {cwd, timeoutMs, maxOutputBytes, env}). It uses shell: false, runs detached on POSIX, kills the tree with `taskkill /T /F /PID` on Windows and with a process-group SIGKILL on POSIX, and caps each stream at 1 MiB. test-runner.service.ts and syntax-check.service.ts now use it. Their exported signatures and result shapes are unchanged.
+  - 3.7.4 src/services/execution-allowlist.ts exports evaluateAllowlist(workspace, patch, context) returning {allowed, reason}. Rules: only src/calculator.js may appear in appliedChanges; src/calculator.js must match the pinned corrected file after whitespace is removed; tests/calculator.test.js must match its baseline hash from context.testFiles; package.json must match its hash in demo-repository.
+  - 3.7.5 src/services/validation.service.ts takes optional deps {testRunner, allowlist, expectedManifestHash}. Check order: workspace, patch and failure correlation, repair correlation, baseline result, source and test hashes, manifest hash, unauthorized files, syntax, allowlist gate, test run (30000 ms), integrity re-check, evaluateExecutionResult. A gate failure returns status "rejected" with error "manual_review_required: <reason>" and does not call testRunner. evaluateExecutionResult(before, after) is exported. The ValidationResult shape is unchanged.
+  - 3.7.6 tests/unit/validation-engine.test.ts has 10 cases: 1 positive control and 9 negatives (a*b, invalid syntax, modified test, stale source hash, extra file, timeout, empty suite, skipped test, mismatched workspaceId).
+  - 3.7.7 regression and positive runs (below).
+Verification commands (actual results):
+  1. npm run typecheck -> exit 0 (tsc --noEmit, no errors).
+  2. node --import tsx --test tests/unit/path-and-workspace.test.ts tests/unit/process-control.test.ts tests/unit/execution-allowlist.test.ts tests/unit/validation-engine.test.ts -> exit 0. tests 29, pass 28, fail 0, skipped 1.
+     Skipped case: "rejects a file symlink". File symlinks need Windows Developer Mode or admin rights, and this host returns EPERM. The directory-junction case exercises the same per-segment lstat check.
+  3. npx tsx tests/test-runner.test.ts -> exit 0, "[System] Test runner integration PASSED". 5 total, 4 passed, 1 failed (intentional fixture bug in add()).
+  4. npx tsx tests/repair-validation.test.ts -> run 1 exit 1 (external: Gemini diagnosis stream ended before a finish_reason; failed before validation ran). Run 2 exit 0, "[System] Repair validation integration PASSED". status "validated". Baseline 4/5 (80%), repaired 5/5 (100%), improvement 20 percentage points. requiresHumanApproval true. Allowlist: "Only src/calculator.js changed, and it matches the pinned correction".
+  Extra regression (not in the FEAT list): npx tsx tests/failure-collector.test.ts -> exit 0, "[System] Failure collector integration PASSED".
+  Mutation check: with the tree kill replaced by a direct child.kill(), the process-tree test failed with exit 1 ("grandchild ... survived the tree kill"). The original code was restored and the test passes again (exit 0).
+  demo-repository/src/calculator.js SHA-256 before: 147B29D9A7CE9F05450C9E27BE350B7CEADAE5A3688D53376C45D9F4356DD429
+  demo-repository/src/calculator.js SHA-256 after:  147B29D9A7CE9F05450C9E27BE350B7CEADAE5A3688D53376C45D9F4356DD429 (unchanged)
+Deviations from the plan:
+  - The process-tree test uses timeoutMs 2000 instead of 300. Node starts in 75 to 150 ms on this host, so the parent cannot reliably spawn its grandchild within 300 ms.
+  - On Windows the test grandchild is detached. A non-detached grandchild dies with its parent on this host, so a direct-child kill would also pass the test. A detached grandchild survives it, so the test detects a missing tree kill.
+  - evaluateAllowlist pins the whole corrected calculator.js, not only the add() function. Changes to subtract, multiply, or divide are therefore rejected too.
+  - The repair correlation check only confirms that patch.repairId is non-empty. validateRepair receives no RepairProposal, so the ID cannot be compared with the proposal.
+Blocker / PARTIAL:
+  - "rejects a file symlink" is skipped on this host (no symlink privilege). Re-run in Windows Developer Mode to get 29 of 29.
+  - The first repair-validation run hit an external Gemini stream failure. It passed on retry. No code change was involved.
 
 ==================================================
 Phase 3.8 - Bounded retry mechanism (promt.txt section 9)

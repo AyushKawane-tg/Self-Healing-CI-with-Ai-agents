@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 
 import type {
@@ -10,127 +9,102 @@ import {
     parseTestOutput
 } from "../utils/test-output.parser.js";
 
-export function runTests(
+import {
+    runBounded
+} from "../utils/process.util.js";
+
+export async function runTests(
     request: TestRequest = {}
 ): Promise<TestResult> {
 
-    return new Promise((resolveResult) => {
+    const startTime = Date.now();
 
-        const startTime = Date.now();
+    const repositoryPath = resolve(
 
-        const repositoryPath = resolve(
+        request.repositoryPath ??
+        resolve(process.cwd(), "demo-repository")
+    );
 
-            request.repositoryPath ??
-            resolve(process.cwd(), "demo-repository")
-        );
+    const timeoutMs = request.timeoutMs ?? 30000;
 
-        const timeoutMs = request.timeoutMs ?? 30000;
+    const run = await runBounded(
 
-        let stdout = "";
-        let stderr = "";
-        let timedOut = false;
-        let processError: string | null = null;
+        process.execPath,
 
-        const child = spawn(
-            process.execPath,
-            ["--test", "--test-reporter=spec"],
-            {
-                cwd: repositoryPath,
-                shell: false,
-                windowsHide: true,
-                env: {
-                    PATH: process.env.PATH,
-                    SystemRoot: process.env.SystemRoot,
-                    TEMP: process.env.TEMP,
-                    TMP: process.env.TMP,
-                    FORCE_COLOR: "0"
-                }
+        ["--test", "--test-reporter=spec"],
+
+        {
+            cwd: repositoryPath,
+
+            timeoutMs,
+
+            env: {
+                PATH: process.env.PATH,
+                SystemRoot: process.env.SystemRoot,
+                TEMP: process.env.TEMP,
+                TMP: process.env.TMP,
+                FORCE_COLOR: "0"
             }
-        );
+        }
+    );
 
-        const timer = setTimeout(() => {
-            timedOut = true;
-            child.kill();
-        }, timeoutMs);
+    const metrics = parseTestOutput(
+        run.stdout + "\n" + run.stderr
+    );
 
-        child.stdout.setEncoding("utf8");
-        child.stderr.setEncoding("utf8");
+    const success =
 
-        child.stdout.on("data", (data: string) => {
-            stdout += data;
-        });
+        !run.timedOut &&
 
-        child.stderr.on("data", (data: string) => {
-            stderr += data;
-        });
+        !run.error &&
 
-        child.on("error", (error) => {
-            processError = error.message;
-        });
+        !run.signal &&
 
-        child.on("close", (exitCode, signal) => {
+        run.exitCode === 0 &&
 
-            clearTimeout(timer);
+        metrics.totalTests !== null &&
 
-            const metrics = parseTestOutput(
-                stdout + "\n" + stderr
-            );
+        metrics.totalTests > 0 &&
 
-            const success =
+        metrics.passedTests === metrics.totalTests &&
 
-                !timedOut &&
+        metrics.failedTests === 0 &&
 
-                !processError &&
+        metrics.skippedTests === 0 &&
 
-                !signal &&
+        metrics.cancelledTests === 0;
 
-                exitCode === 0 &&
+    const status = run.timedOut
+        ? "timeout"
+        : run.error || run.signal
+            ? "execution_error"
+            : success
+                ? "passed"
+                : "failed";
 
-                metrics.totalTests !== null &&
+    return {
 
-                metrics.totalTests > 0 &&
+        success,
 
-                metrics.passedTests === metrics.totalTests &&
+        status,
 
-                metrics.failedTests === 0 &&
+        exitCode: run.exitCode,
 
-                metrics.skippedTests === 0 &&
+        ...metrics,
 
-                metrics.cancelledTests === 0;
+        stdout: run.stdout.trim(),
 
-            const status = timedOut
-                ? "timeout"
-                : processError || signal
-                    ? "execution_error"
-                    : success
-                        ? "passed"
-                        : "failed";
+        stderr: run.stderr.trim(),
 
-            resolveResult({
+        error: run.timedOut
+            ? "Test execution timed out"
+            : run.error ??
+            (run.signal
+                ? `Process terminated: ${run.signal}`
+                : null),
 
-                success,
+        durationMs: Date.now() - startTime,
 
-                status,
-
-                exitCode,
-
-                ...metrics,
-
-                stdout: stdout.trim(),
-
-                stderr: stderr.trim(),
-
-                error: timedOut
-                    ? "Test execution timed out"
-                    : processError ??
-                    (signal
-                        ? `Process terminated: ${signal}`
-                        : null),
-
-                durationMs: Date.now() - startTime,
-
-                timestamp: new Date().toISOString()
-            });
-        });
-    });
+        timestamp: new Date().toISOString()
+    };
 }

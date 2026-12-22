@@ -108,6 +108,13 @@ export async function resolveSafeFile(
         );
     }
 
+    if (metadata.nlink > 1) {
+
+        throw new Error(
+            `Hard link rejected: ${relativePath}`
+        );
+    }
+
     const canonicalTarget = await realpath(target);
 
     const rel = relative(

@@ -2,6 +2,7 @@ import {
     mkdtemp,
     mkdir,
     copyFile,
+    readdir,
     rm
 } from "node:fs/promises";
 
@@ -37,7 +38,7 @@ const REPOSITORY_PATH = resolve(
     "demo-repository"
 );
 
-const ALLOWED_FILES = [
+export const ALLOWED_FILES = [
 
     "package.json",
 
@@ -45,6 +46,58 @@ const ALLOWED_FILES = [
 
     "tests/calculator.test.js"
 ];
+
+export async function listWorkspaceFiles(
+
+    root: string
+
+): Promise<string[]> {
+
+    const files: string[] = [];
+
+    async function walk(
+
+        directory: string,
+
+        prefix: string
+
+    ): Promise<void> {
+
+        const entries = await readdir(directory, {
+
+            withFileTypes: true
+        });
+
+        for (const entry of entries) {
+
+            const relativePath = prefix
+
+                ? `${prefix}/${entry.name}`
+
+                : entry.name;
+
+            const absolutePath = join(
+
+                directory,
+
+                entry.name
+            );
+
+            if (entry.isDirectory()) {
+
+                await walk(absolutePath, relativePath);
+
+            } else if (entry.isFile()) {
+
+                files.push(relativePath);
+            }
+        }
+    }
+
+    await walk(resolve(root), "");
+
+    return files.sort();
+}
 
 export async function createWorkspace(
 

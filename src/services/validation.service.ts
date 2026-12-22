@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { join } from "node:path";
+
 import type {
     Workspace
 } from "../types/workspace.types.js";
@@ -13,6 +15,7 @@ import type {
 } from "../types/patch.types.js";
 
 import type {
+    TestRequest,
     TestResult
 } from "../types/test-result.types.js";
 
@@ -38,6 +41,37 @@ import {
 import {
     runTests
 } from "./test-runner.service.js";
+
+import {
+    evaluateAllowlist,
+    type AllowlistDecision
+} from "./execution-allowlist.js";
+
+import {
+    ALLOWED_FILES,
+    listWorkspaceFiles
+} from "./workspace.service.js";
+
+const MANIFEST_PATH = "package.json";
+
+const TEST_TIMEOUT_MS = 30000;
+
+export interface ValidationDeps {
+
+    testRunner?: (request: TestRequest) => Promise<TestResult>;
+
+    allowlist?: (
+
+        workspace: Workspace,
+
+        patch: PatchResult,
+
+        context: FailureContext
+
+    ) => Promise<AllowlistDecision>;
+
+    expectedManifestHash?: string;
+}
 
 function compareTests(
 
@@ -91,6 +125,79 @@ function compareTests(
     };
 }
 
+// Pure check of the repaired run against the baseline run.
+export function evaluateExecutionResult(
+
+    before: TestResult,
+
+    after: TestResult
+
+): ValidationCheck[] {
+
+    const comparison = compareTests(before, after);
+
+    return [
+
+        {
+            name: "Count preserved",
+
+            passed: after.totalTests === before.totalTests,
+
+            details: `Before: ${before.totalTests}, after: ${after.totalTests}`
+        },
+
+        {
+            name: "Zero failed tests",
+
+            passed: after.failedTests === 0,
+
+            details: `Failed tests: ${after.failedTests}`
+        },
+
+        {
+            name: "Zero skipped tests",
+
+            passed: after.skippedTests === 0,
+
+            details: `Skipped tests: ${after.skippedTests}`
+        },
+
+        {
+            name: "Zero cancelled tests",
+
+            passed: after.cancelledTests === 0,
+
+            details: `Cancelled tests: ${after.cancelledTests}`
+        },
+
+        {
+            name: "Non-empty suite",
+
+            passed: (after.totalTests ?? 0) > 0,
+
+            details: `Total tests: ${after.totalTests}`
+        },
+
+        {
+            name: "All baseline tests passed",
+
+            passed: after.passedTests === before.totalTests,
+
+            details: `Passed: ${after.passedTests} of ${before.totalTests} baseline tests`
+        },
+
+        {
+            name: "Pass rate improved",
+
+            passed: comparison.passRateAfter >
+
+                comparison.passRateBefore,
+
+            details: `Pass rate: ${comparison.passRateBefore}% to ${comparison.passRateAfter}%`
+        }
+    ];
+}
+
 export async function validateRepair(
 
     workspace: Workspace,
@@ -99,13 +206,19 @@ export async function validateRepair(
 
     patch: PatchResult,
 
-    before: TestResult
+    before: TestResult,
+
+    deps: ValidationDeps = {}
 
 ): Promise<ValidationResult> {
 
     const startTime = Date.now();
 
     const validationId = randomUUID();
+
+    const testRunner = deps.testRunner ?? runTests;
+
+    const allowlist = deps.allowlist ?? evaluateAllowlist;
 
     const checks: ValidationCheck[] = [];
 
@@ -198,9 +311,25 @@ export async function validateRepair(
         return true;
     }
 
+    async function verifyManifest(
+
+        expectedHash: string
+
+    ): Promise<boolean> {
+
+        const path = await resolveSafeFile(
+
+            workspace.workspacePath,
+
+            MANIFEST_PATH
+        );
+
+        return await hashFile(path) === expectedHash;
+    }
+
     try {
 
-        // 1. Verify workspace and patch status.
+        // 1. Verify correlation IDs and status.
 
         requireCheck(
 
@@ -213,15 +342,22 @@ export async function validateRepair(
 
         requireCheck(
 
+            "Workspace correlation",
+
+            patch.workspaceId === workspace.workspaceId,
+
+            "Patch must belong to this workspace"
+        );
+
+        requireCheck(
+
             "Patch status",
 
             patch.success &&
 
-            patch.workspaceId === workspace.workspaceId &&
-
             patch.appliedChanges.length > 0,
 
-            "Patch must belong to this workspace"
+            `Patch success: ${patch.success}, changes: ${patch.appliedChanges.length}`
         );
 
         requireCheck(
@@ -233,6 +369,15 @@ export async function validateRepair(
             before.timestamp === context.timestamp,
 
             "Failure context must match baseline execution"
+        );
+
+        requireCheck(
+
+            "Repair correlation",
+
+            patch.repairId.length > 0,
+
+            "Patch must reference a repair"
         );
 
         requireCheck(
@@ -256,7 +401,7 @@ export async function validateRepair(
             "Baseline must contain reproducible test failures"
         );
 
-        // 2. Verify workspace integrity.
+        // 2. Verify source and test integrity.
 
         requireCheck(
 
@@ -276,7 +421,55 @@ export async function validateRepair(
             "Original tests must remain unchanged"
         );
 
-        // 3. Validate JavaScript syntax.
+        // 3. Verify the package manifest.
+
+        const expectedManifestHash =
+
+            deps.expectedManifestHash ??
+
+            await hashFile(
+
+                join(workspace.repositoryPath, MANIFEST_PATH)
+            );
+
+        requireCheck(
+
+            "Manifest integrity",
+
+            await verifyManifest(expectedManifestHash),
+
+            `${MANIFEST_PATH} must match its baseline hash`
+        );
+
+        // 4. Verify the workspace holds only allowed files.
+
+        const inventory = await listWorkspaceFiles(
+
+            workspace.workspacePath
+        );
+
+        const unauthorized = inventory.filter(
+
+            file => !ALLOWED_FILES.includes(file)
+        );
+
+        const missing = ALLOWED_FILES.filter(
+
+            file => !inventory.includes(file)
+        );
+
+        requireCheck(
+
+            "Unauthorized files",
+
+            unauthorized.length === 0 &&
+
+            missing.length === 0,
+
+            `Unexpected: [${unauthorized.join(", ")}] Missing: [${missing.join(", ")}]`
+        );
+
+        // 5. Validate JavaScript syntax.
 
         for (const change of patch.appliedChanges) {
 
@@ -299,22 +492,50 @@ export async function validateRepair(
             );
         }
 
-        // 4. Execute tests inside patched workspace.
+        // 6. Gate execution on the allowlist. Tests never run
+        // for a repair the allowlist does not accept.
+
+        const gate = await allowlist(
+
+            workspace,
+
+            patch,
+
+            context
+        );
+
+        checks.push({
+
+            name: "Execution allowlist",
+
+            passed: gate.allowed,
+
+            details: gate.reason
+        });
+
+        if (!gate.allowed) {
+
+            throw new Error(
+                `manual_review_required: ${gate.reason}`
+            );
+        }
+
+        // 7. Execute tests inside patched workspace.
 
         console.log(
             "[Validation] Executing repaired application tests"
         );
 
-        after = await runTests({
+        after = await testRunner({
 
             repositoryPath: workspace.workspacePath,
 
-            timeoutMs: 30000
+            timeoutMs: TEST_TIMEOUT_MS
         });
 
         comparison = compareTests(before, after);
 
-        // 5. Verify integrity again after execution.
+        // 8. Verify integrity again after execution.
 
         requireCheck(
 
@@ -334,7 +555,16 @@ export async function validateRepair(
             "Tests must remain unchanged during execution"
         );
 
-        // 6. Verify test results.
+        requireCheck(
+
+            "Post-execution manifest integrity",
+
+            await verifyManifest(expectedManifestHash),
+
+            "Manifest must remain unchanged during testing"
+        );
+
+        // 9. Verify test results.
 
         requireCheck(
 
@@ -347,61 +577,17 @@ export async function validateRepair(
             `Execution status: ${after.status}`
         );
 
-        requireCheck(
+        for (const executionCheck of evaluateExecutionResult(before, after)) {
 
-            "Test count preservation",
+            requireCheck(
 
-            after.totalTests === before.totalTests,
+                executionCheck.name,
 
-            `Before: ${before.totalTests}, after: ${after.totalTests}`
-        );
+                executionCheck.passed,
 
-        requireCheck(
-
-            "Zero failed tests",
-
-            after.failedTests === 0,
-
-            `Failed tests: ${after.failedTests}`
-        );
-
-        requireCheck(
-
-            "Zero skipped tests",
-
-            after.skippedTests === 0,
-
-            `Skipped tests: ${after.skippedTests}`
-        );
-
-        requireCheck(
-
-            "Zero cancelled tests",
-
-            after.cancelledTests === 0,
-
-            `Cancelled tests: ${after.cancelledTests}`
-        );
-
-        requireCheck(
-
-            "Regression validation",
-
-            after.passedTests === before.totalTests,
-
-            "All baseline tests must pass"
-        );
-
-        requireCheck(
-
-            "Repair improvement",
-
-            comparison.passRateAfter >
-
-            comparison.passRateBefore,
-
-            `Pass rate: ${comparison.passRateBefore}% to ${comparison.passRateAfter}%`
-        );
+                executionCheck.details
+            );
+        }
 
         return {
 
