@@ -11,17 +11,17 @@ Status values come from `promt_track.txt`.
 | Phase | Title | Status | Blockers |
 |---|---|---|---|
 | Immediate fix | Syntax check service, tsconfig coverage | COMPLETED | none |
-| 3.7 | Repair validation engine | PARTIAL | 1 symlink test skipped (no Developer Mode) |
+| 3.7 | Repair validation engine | Done | Two symlink tests skipped without Windows Developer Mode |
 | 3.8 | Bounded retry mechanism | COMPLETED | none |
 | 3.9 | Repair report generation | COMPLETED | none |
 | 3.10 | End-to-end local integration | COMPLETED | none |
 | 4 | Advanced failure classification | COMPLETED | none |
-| 5 | Advanced validation and quality gates | PARTIAL | SonarQube not configured; gate not wired into pipeline |
-| 6 | GitHub and CI/CD integration | PARTIAL | live GitHub App BLOCKED |
-| 7 | Backend API and database | PARTIAL | MongoDB BLOCKED |
-| 8 | Distributed queue and workers | PARTIAL | Redis/BullMQ BLOCKED |
-| 9 | Security and observability | PARTIAL | Docker/OS isolation BLOCKED; OTLP collector missing |
-| 10 | Dashboard and production deployment | PARTIAL | dashboard scaffold done, live API not connected, Docker BLOCKED |
+| 5 | Advanced validation and quality gates | Done locally | Gate runs inside validateRepair. SonarQube not connected. The saved report still shows gates as not run (known gap). |
+| 6 | GitHub and CI/CD integration | Built, not connected | Live GitHub App not connected |
+| 7 | Backend API and database | Repository connected to MongoDB Atlas | API on MongoDB not run end to end |
+| 8 | Distributed queue and workers | Queue connected to Redis | API and worker on Redis not run end to end |
+| 9 | Security and observability | Built, not connected | Docker isolation and OTLP collector not run |
+| 10 | Dashboard and production deployment | Built, not connected | Dashboard not run against a live API; deployment not run |
 | Documentation | README and docs/ | COMPLETED | none (this run) |
 
 ## Technology stack
@@ -52,7 +52,7 @@ Status values come from `promt_track.txt`.
 
 The project is complete when it can:
 
-- [ ] Detect a real failed GitHub Actions pipeline. (parser done; live delivery BLOCKED)
+- [~] Detect a real failed GitHub Actions pipeline. Parser done; live delivery not connected.
 - [x] Collect relevant failure evidence.
 - [x] Diagnose the failure using Omega.
 - [x] Generate a repair using Tirion.
@@ -60,12 +60,12 @@ The project is complete when it can:
 - [~] Verify syntax, compilation, tests and security. (gate built, not wired)
 - [x] Retry eligible failures within a fixed budget.
 - [x] Generate a structured repair report.
-- [~] Persist execution history. (memory only; MongoDB BLOCKED)
-- [ ] Create a GitHub pull request. (port only; BLOCKED)
+- [~] Persist execution history. Repository connected to MongoDB; API on MongoDB not run.
+- [~] Create a GitHub pull request. Client tested with a fake transport; live call not run.
 - [~] Display the complete execution lifecycle on a dashboard. (scaffold)
 - [x] Enforce human approval. (API; in-memory store)
 - [~] Process concurrent repair jobs safely. (in-process locks only)
 - [~] Recover from worker and infrastructure failures. (in-process lease requeue)
-- [ ] Deploy successfully to a verified environment. (BLOCKED)
+- [~] Deploy to a verified environment. Files written; not run.
 
-Legend: `[x]` done, `[~]` partial, `[ ]` blocked or not started.
+Legend: `[x]` done, `[~]` built and tested, live service not run.

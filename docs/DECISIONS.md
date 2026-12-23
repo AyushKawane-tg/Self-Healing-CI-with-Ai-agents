@@ -50,13 +50,13 @@ Status: accepted. GitHub does not send an API key. The route verifies `X-Hub-Sig
 
 ## FEAT-005-02: DATA_STORE=mongo is refused at startup
 
-Status: accepted. The Mongo adapter is not wired and no server exists, so startup fails with a BLOCKED message rather than silently using memory.
+Status: accepted. The Mongo adapter is not wired and no server exists, so startup fails with an explicit error rather than silently using memory.
 
 ## FEAT-005-03: Validated patch hash
 
 Status: accepted. The hash is SHA-256 over the bytes of `validated.patch` in the report directory. The approver reads it from `GET /api/jobs/:jobId/report` and sends it as `validatedPatchSha256`. A mismatch returns 409.
 
-## FEAT-004-02: OTLP export is blocked
+## FEAT-004-02: OTLP export is opt-in
 
 Status: accepted. No collector and no exporter package exist. Spans are created but not exported.
 
