@@ -1,10 +1,10 @@
-# UNVERIFIED: never built. Same entrypoint as the API (src/server.ts) with the worker enabled.
+# Build not run on this machine (no Docker daemon). Same entrypoint as the API (src/server.ts) with the worker enabled.
 # The worker needs git to clone and the Tirion CLI to generate repairs. Tirion is NOT installed here;
 # supply it through your own image layer or a mounted path and set TIRION_EXECUTABLE.
 FROM node:26-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
 RUN npm run build
@@ -18,7 +18,7 @@ ENV NODE_ENV=production \
     PORT=3001 \
     WORKER_ENABLED=true
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY --from=build /app/dist ./dist
 # Reports and workspaces are written under the working directory.
 RUN mkdir -p /app/reports && chown -R node:node /app/reports

@@ -1,8 +1,8 @@
-# UNVERIFIED: never built. Static dashboard served by non-root nginx; /api is proxied to the api service.
+# Build not run on this machine (no Docker daemon). Static dashboard served by non-root nginx; /api is proxied to the api service.
 FROM node:26-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY tsconfig.json vite.config.ts index.html ./
 COPY src ./src
 RUN npm run build
