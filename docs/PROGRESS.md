@@ -1,0 +1,41 @@
+# Progress
+
+Single source of truth for what is done. Status values are copied from `promt_track.txt`.
+
+Legend: `[x]` COMPLETED, `[~]` PARTIAL, `[ ]` BLOCKED or NOT STARTED.
+
+## Phases
+
+- [x] Immediate fix: syntax-check.service.ts, tsconfig. Status: COMPLETED
+- [~] Phase 3.7 Repair validation engine. Status: PARTIAL. 1 symlink test skipped (no Developer Mode).
+- [x] Phase 3.8 Bounded retry mechanism. Status: COMPLETED
+- [x] Phase 3.9 Repair report generation. Status: COMPLETED
+- [x] Phase 3.10 End-to-end local integration. Status: COMPLETED
+- [x] Phase 4 Advanced failure classification. Status: COMPLETED
+- [~] Phase 5 Advanced validation and quality gates. Status: PARTIAL. SonarQube not configured; gate not wired into pipeline.
+- [~] Phase 6 GitHub and CI/CD integration. Status: PARTIAL. GitHub App not created; no live client.
+- [~] Phase 7 Backend API and database. Status: PARTIAL. MongoDB BLOCKED; DATA_STORE=mongo refused at startup.
+- [~] Phase 8 Distributed queue and workers. Status: PARTIAL. Redis/BullMQ BLOCKED.
+- [~] Phase 9 Security and observability. Status: PARTIAL. Docker BLOCKED; OTLP collector not configured.
+- [~] Phase 10 Dashboard and production deployment. Status: PARTIAL. Scaffold builds; live API not connected; Docker BLOCKED.
+- [x] Documentation. Status: COMPLETED
+
+## Acceptance criteria (promt.txt section 21)
+
+| Criterion | Status | Note |
+|---|---|---|
+| Detect a real failed GitHub Actions pipeline | blocked | Webhook verifier and parser done; no GitHub App |
+| Collect relevant failure evidence | done | |
+| Diagnose the failure using Omega | done | |
+| Generate a repair using Tirion | done | |
+| Apply the repair in an isolated workspace | partial | Temp directory; no Docker |
+| Verify syntax, compilation, tests and security | partial | Quality gate not wired into the pipeline |
+| Retry eligible failures within a fixed budget | done | |
+| Generate a structured repair report | done | |
+| Persist execution history | partial | Memory store only |
+| Create a GitHub pull request | blocked | Port without a live client |
+| Display the complete execution lifecycle on a dashboard | partial | Scaffold only |
+| Enforce human approval | done | Approve/reject need the approver role and a matching patch hash |
+| Process concurrent repair jobs safely | partial | In-process locks only |
+| Recover from worker and infrastructure failures | partial | In-process lease requeue only |
+| Deploy successfully to a verified environment | blocked | Not deployed |
