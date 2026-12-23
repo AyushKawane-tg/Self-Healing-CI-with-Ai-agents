@@ -53,10 +53,6 @@ export function minimalEnv(): NodeJS.ProcessEnv {
 
         SystemRoot: process.env.SystemRoot,
 
-        TEMP: process.env.TEMP,
-
-        TMP: process.env.TMP,
-
         USERPROFILE: process.env.USERPROFILE,
 
         APPDATA: process.env.APPDATA,

@@ -41,8 +41,6 @@ export async function runTests(
             env: {
                 PATH: process.env.PATH,
                 SystemRoot: process.env.SystemRoot,
-                TEMP: process.env.TEMP,
-                TMP: process.env.TMP,
                 FORCE_COLOR: "0"
             }
         }
