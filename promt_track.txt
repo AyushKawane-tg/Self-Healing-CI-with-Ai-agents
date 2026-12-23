@@ -478,3 +478,25 @@ Verification commands run in the FEAT-006 final run (real exit codes):
   docker compose config -q -> exit 0 (static only); docker info -> daemon unreachable
   npx tsx scripts/secret-scan.ts -> exit 0
   No Gemini, Tirion, GitHub, Mongo or Redis call was made. Nothing was pushed or deployed.
+==================================================
+UPDATE 2026-12-23: Phase 7 MongoDB verification against a real Atlas cluster
+==================================================
+Command: npx tsx tests/integration/repository-contract-mongo.test.ts (MONGODB_URI set for that process only; not stored in any file)
+Result: exit 0. 9 tests, 9 pass, 0 fail, 0 skipped. The shared repository contract ran against a live MongoDB Atlas cluster, using throwaway databases that the test drops.
+Covers: insert at version 1, duplicate id rejection, versioned replace, stale version rejection, missing entity, one winner among concurrent replaces, filtered list with paging, diagnoses and repair proposals, unique indexes.
+Not yet verified against Atlas: DATA_STORE=mongo startup through createInfra, and the full API running on Mongo.
+Phase 7 stays PARTIAL until the API runs end to end on DATA_STORE=mongo.
+Action for the user: the Atlas password was shared in a chat. Rotate it in Atlas (Database Access) after the hackathon.
+
+==================================================
+UPDATE 2026-12-23: Phase 8 BullMQ verification against a real hosted Redis
+==================================================
+Command: npx tsx tests/integration/queue-contract-redis.test.ts (REDIS_URL set for that process only; not stored in any file)
+First run: 3 of 10 pass. Round trip to the hosted Redis measured at 241 to 275 ms (median 242). The test lease was 1000 ms, and one reservation makes 4 to 6 calls, so leases expired before ack.
+Real bug found and fixed (src/queue/bullmq-port.ts): BullMQ job.extendLock resolves to 1 on success and 0 when the lock is gone, and does not throw. The port returned true whenever it did not throw, so a worker with an expired lease was told it was still valid, and two workers could run the same job. extendLock now returns result === 1, and fetchNext returns null if its initial extend fails. The fake port used in unit tests returned a correct boolean, so only a real Redis exposed this.
+Test changes: the queue contract takes optional leaseMs (default 1000) and pastBackoffMs (default 200). The Redis test uses a 10 000 ms lease and a 4000 ms backoff base (2000 ms delay), above one round trip. Memory and fake-port contract runs are unchanged.
+Final run: exit 0. 10 tests, 10 pass, 0 fail, 0 skipped. Covers idempotent enqueue, single winner among concurrent reservers, retry after backoff, dead letter, crash recovery of an expired lease, heartbeat keep-alive and expiry, cancel, release on shutdown, requeue from dead letter, backpressure.
+Regression: npm run typecheck exit 0; npm run test:unit exit 0, 509 tests, 506 pass, 0 fail, 3 skipped.
+Warning from BullMQ: the Redis eviction policy is volatile-lru. BullMQ needs noeviction, or Redis may evict queue keys under memory pressure. Set maxmemory-policy to noeviction in the Redis Cloud database settings before production use.
+Phase 8 stays PARTIAL: the queue adapter is verified on real Redis, but the API and worker have not run end to end with QUEUE_BACKEND=redis.
+Action for the user: the Redis password was shared in a chat. Rotate it in Redis Cloud after the hackathon.

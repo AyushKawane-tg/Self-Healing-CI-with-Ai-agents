@@ -32,14 +32,22 @@ export interface ContractHarness {
 
 export interface QueueContractOptions {
 
-    // Builds an empty queue. Backoff base must be 100 ms, max 10 000 ms, jitter sample 0.5.
+    // Builds an empty queue. Backoff max 10 000 ms, jitter sample 0.5, and base 100 ms unless pastBackoffMs is raised to match.
     create: (options: ContractQueueOptions) => Promise<ContractHarness>;
+
+    // Lease length in ms, default 1000. A remote server needs a lease well above its round-trip
+    // time times the calls in one reservation, or the lease expires before the ack.
+    leaseMs?: number;
+
+    // How long to wait for a retry backoff to pass, default 200. With a remote server the
+    // adapter's backoff must exceed one round trip, or a retry looks immediate; raise both.
+    pastBackoffMs?: number;
 }
 
-const LEASE_MS = 1000;
+const DEFAULT_LEASE_MS = 1000;
 
 // Backoff is floor(0.5 * 100) = 50 ms. Waiting this long covers it on any clock.
-const PAST_BACKOFF_MS = 200;
+const DEFAULT_PAST_BACKOFF_MS = 200;
 
 async function withQueue(
 
@@ -65,6 +73,10 @@ async function withQueue(
 
 // One contract for every JobQueue adapter.
 export function runQueueContract(name: string, options: QueueContractOptions): void {
+
+    const LEASE_MS = options.leaseMs ?? DEFAULT_LEASE_MS;
+
+    const PAST_BACKOFF_MS = options.pastBackoffMs ?? DEFAULT_PAST_BACKOFF_MS;
 
     describe(`queue contract: ${name}`, () => {
 
