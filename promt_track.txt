@@ -212,6 +212,18 @@ Not done, so Phase 5 stays PARTIAL:
 Verification: see the Phase 4 section, command list items 1 to 7 (typecheck, FEAT-003 unit set, failure-collector, full unit folder, test runner, npm audit, calculator hash).
 Blocker: SonarQube (no server). dependency-scan on the fixture (no lockfile in the workspace). The gate is not wired into the repair pipeline.
 
+Phase 5 update (complete-phases FEAT-001), supersedes the "Not done" items above except where stated:
+  - Committed the events and metrics API routes (commit "feat: add events and metrics API routes").
+  - Phase 3.7 symlink test: tests/unit/path-and-workspace.test.ts already calls t.skip with "file symlinks need Windows Developer Mode or admin rights" when a file symlink cannot be created. No code change, no OS setting changed. This is the 1 skipped test.
+  - Added src/validators/integration-test.validator.ts (runs the "test:integration" npm script; missing script or npm is blocked) and src/validators/regression-test.validator.ts (every baseline test that passed in a TAP run must still pass; no passing baseline test is blocked).
+  - Added src/config/quality-gate.config.ts: QUALITY_GATE_REQUIRED and QUALITY_GATE_OPTIONAL (comma lists, zod enum, unknown id throws, an id in both lists throws). ASSUMPTION (plan Decision 2): required by default = secret-scan, protected-files, patch-limits, test-identity, regression-test. Optional by default = dependency-scan, eslint, typescript, build, coverage, integration-test, sonarqube. Reason: demo-repository has no lockfile, build script or tsconfig, so required versions of those would block every demo repair.
+  - createDefaultQualityGate(config, sonarDeps) in quality-gate.service.ts registers 12 validators. syntax and unit-tests are left out because validateRepair already runs them. duplicate-repair is left out because it needs a hash store.
+  - validateRepair accepts ValidationDeps.qualityGate (and env, default process.env). The gate runs after the test-result checks. Each plugin adds a check "Quality gate: <id>" whose details start with the status ("blocked (optional): ..." for an optional plugin). A required failed or blocked plugin rejects the repair ("Quality gate failed: <ids>"). src/composition/real-deps.ts builds the default gate and passes it. Without a qualityGate dep, behavior is unchanged.
+  - SonarQube path: src/services/sonar-analysis.service.ts runs the scanner through an injected ProcessRunner (token passed in the child environment, never in arguments), polls /api/ce/task through an injected HttpClient, then reads /api/qualitygates/project_status. OK and WARN pass, ERROR fails, poll timeout and HTTP errors are blocked. Needs SONAR_HOST_URL, SONAR_TOKEN and SONAR_PROJECT_KEY; without host or token it stays "SonarQube not configured". Without injected deps the validator still returns the old blocked result. VERIFIED AGAINST FAKES ONLY. No live SonarQube server or sonar-scanner was run. On Windows sonar-scanner is a .bat file, so SONAR_SCANNER_PATH must point at an executable the process can spawn without a shell.
+  - Tests added: tests/unit/quality-gate-wiring.test.ts (required failed or blocked rejects, optional blocked recorded, dependency-scan blocked with ENOLOCK on a lockfile-less temp project, config parsing and overrides, default gate ids), tests/unit/sonar-analysis.test.ts (success, gate ERROR, poll timeout, task failure, scanner failure, HTTP error, token redaction), tests/unit/integration-regression-validators.test.ts.
+  - Not changed: no package-lock.json added to demo-repository, so dependency-scan stays blocked on the demo. Phase 5 stays PARTIAL: SonarQube not verified live and dependency-scan blocked on the demo fixture.
+  - Verification (real exit codes): npm run typecheck -> exit 0. npm run test:unit -> exit 0, 383 tests, 382 pass, 0 fail, 1 skipped (symlink, Developer Mode). calculator.js SHA-256 = 147B29D9A7CE9F05450C9E27BE350B7CEADAE5A3688D53376C45D9F4356DD429 (unchanged).
+
 ==================================================
 Phase 6 - GitHub and CI/CD integration (promt.txt section 14)
 ==================================================
@@ -364,7 +376,7 @@ Phase statuses (source of truth: promt_track.txt entries above; this section sup
   Phase 4 - Advanced failure classification               COMPLETED
 
   Phase 5 - Advanced validation and quality gates        PARTIAL
-    Blocker: SonarQube not configured; quality gate not wired into repair pipeline
+    Blocker: SonarQube not verified live (fake-verified path only); dependency-scan blocked on lockfile-less demo. Gate is wired into validateRepair.
     Unblock: start SonarQube (docker run -d -p 9000:9000 sonarqube:community); set SONAR_HOST_URL and SONAR_TOKEN
 
   Phase 6 - GitHub and CI/CD integration                 PARTIAL

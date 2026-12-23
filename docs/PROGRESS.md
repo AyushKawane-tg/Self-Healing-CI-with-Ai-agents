@@ -12,7 +12,7 @@ Legend: `[x]` COMPLETED, `[~]` PARTIAL, `[ ]` BLOCKED or NOT STARTED.
 - [x] Phase 3.9 Repair report generation. Status: COMPLETED
 - [x] Phase 3.10 End-to-end local integration. Status: COMPLETED
 - [x] Phase 4 Advanced failure classification. Status: COMPLETED
-- [~] Phase 5 Advanced validation and quality gates. Status: PARTIAL. SonarQube not configured; gate not wired into pipeline.
+- [~] Phase 5 Advanced validation and quality gates. Status: PARTIAL. Gate wired into validateRepair; SonarQube path verified against fakes only (no live server); dependency-scan blocked on lockfile-less demo.
 - [~] Phase 6 GitHub and CI/CD integration. Status: PARTIAL. GitHub App not created; no live client.
 - [~] Phase 7 Backend API and database. Status: PARTIAL. MongoDB BLOCKED; DATA_STORE=mongo refused at startup.
 - [~] Phase 8 Distributed queue and workers. Status: PARTIAL. Redis/BullMQ BLOCKED.
