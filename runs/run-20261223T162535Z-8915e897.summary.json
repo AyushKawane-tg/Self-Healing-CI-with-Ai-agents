@@ -1,0 +1,140 @@
+{
+  "runId": "run-20261223T162535Z-8915e897",
+  "verdict": "requirement_not_met",
+  "integrityOk": true,
+  "meetsRequirement": false,
+  "metrics": {
+    "runId": "run-20261223T162535Z-8915e897",
+    "startedAt": "2026-12-23T16:25:35.339Z",
+    "endedAt": "2026-12-23T16:27:55.580Z",
+    "wallClockMs": 140241,
+    "activeMs": 20188,
+    "idleMs": 120053,
+    "maxGapMs": 60377,
+    "segments": 1,
+    "endReason": null,
+    "cycles": 3,
+    "idleCycles": 2,
+    "failuresDetected": 3,
+    "modelRequests": 2,
+    "toolCalls": 2,
+    "filesModified": 1,
+    "repairsAttempted": 1,
+    "repairsSuccessful": 1,
+    "repairsUnsuccessful": 0,
+    "testRuns": 3,
+    "retryAttempts": 0,
+    "budgetExhausted": 0,
+    "humanInterventions": 0,
+    "agentDecisions": 4,
+    "modelRequestsByKind": {
+      "diagnosis": 1,
+      "repair": 1
+    }
+  },
+  "wallClockHours": 0.038955833333333335,
+  "activeHours": 0.0056077777777777775,
+  "idleHours": 0.033348055555555554,
+  "maxGapSeconds": 60.377,
+  "checks": [
+    {
+      "name": "every line is valid JSON",
+      "passed": true,
+      "detail": "17 lines"
+    },
+    {
+      "name": "every event has schema v1 and a known type",
+      "passed": true,
+      "detail": "all known"
+    },
+    {
+      "name": "every event carries the run ID of its file",
+      "passed": true,
+      "detail": "run-20261223T162535Z-8915e897"
+    },
+    {
+      "name": "sequence numbers are consecutive from 1",
+      "passed": true,
+      "detail": "17 events"
+    },
+    {
+      "name": "timestamps are UTC ISO 8601 and never go backwards",
+      "passed": true,
+      "detail": "in order"
+    },
+    {
+      "name": "the log starts with run_start",
+      "passed": true,
+      "detail": "first event is run_start"
+    },
+    {
+      "name": "no credential-like values in the log",
+      "passed": true,
+      "detail": "none found"
+    },
+    {
+      "name": "heartbeats cover the wall-clock time",
+      "passed": true,
+      "detail": "0 heartbeats for 0 expected"
+    },
+    {
+      "name": "wall-clock window is at least 6 hours",
+      "passed": false,
+      "detail": "0.039 hours"
+    },
+    {
+      "name": "run ended at its duration limit",
+      "passed": false,
+      "detail": "end reason: none (run did not end cleanly)"
+    },
+    {
+      "name": "no gap longer than the limit between events",
+      "passed": true,
+      "detail": "largest gap 60 s, limit 180 s"
+    }
+  ],
+  "timeline": [
+    {
+      "ts": "2026-12-23T16:25:35.339Z",
+      "seq": 1,
+      "type": "run_start",
+      "text": "run_start"
+    },
+    {
+      "ts": "2026-12-23T16:25:35.770Z",
+      "seq": 3,
+      "type": "failure_detected",
+      "text": "failure 9872781e6f0a with 1 failing test(s)"
+    },
+    {
+      "ts": "2026-12-23T16:25:50.247Z",
+      "seq": 7,
+      "type": "file_modified",
+      "text": "file modified: src/calculator.js"
+    },
+    {
+      "ts": "2026-12-23T16:25:54.644Z",
+      "seq": 9,
+      "type": "validation",
+      "text": "validation validated (tests before 4 passed, after 5 passed)"
+    },
+    {
+      "ts": "2026-12-23T16:25:54.879Z",
+      "seq": 10,
+      "type": "repair_attempt",
+      "text": "repair attempt 1: awaiting_human_approval"
+    },
+    {
+      "ts": "2026-12-23T16:26:55.274Z",
+      "seq": 13,
+      "type": "failure_detected",
+      "text": "failure 9872781e6f0a with 1 failing test(s)"
+    },
+    {
+      "ts": "2026-12-23T16:27:55.577Z",
+      "seq": 16,
+      "type": "failure_detected",
+      "text": "failure 9872781e6f0a with 1 failing test(s)"
+    }
+  ]
+}
