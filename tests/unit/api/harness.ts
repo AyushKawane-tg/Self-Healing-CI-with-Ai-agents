@@ -44,6 +44,8 @@ export interface HarnessOptions {
     rateRefillPerSecond?: number;
 
     eventPollMs?: number;
+
+    reportsRoot?: string;
 }
 
 export interface Harness {
@@ -114,7 +116,9 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 
         deliveries: new InMemoryDeliveryStore(),
 
-        events: { pollIntervalMs: options.eventPollMs ?? 1000 }
+        events: { pollIntervalMs: options.eventPollMs ?? 1000 },
+
+        ...(options.reportsRoot === undefined ? {} : { reportsRoot: options.reportsRoot })
     });
 
     const server: Server = await new Promise((resolve, reject) => {

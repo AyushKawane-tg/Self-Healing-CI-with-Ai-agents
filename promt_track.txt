@@ -397,12 +397,18 @@ Phase statuses (source of truth: promt_track.txt entries above; this section sup
 
   Phase 10 - Dashboard and production deployment         PARTIAL
     Dashboard scaffold: COMPLETED (client/, Vite 5 + React 18 + TypeScript; tsc --noEmit and vite build exit 0)
+    Dashboard contract fix (FEAT-002): COMPLETED against fakes. Client uses shared types (src/api/contract.ts),
+      sends Authorization: Bearer on every request and on the fetch-stream SSE reader (no EventSource), reads
+      job.state and Page<T>, has a token form (sessionStorage), and job detail shows timeline, root cause, retry
+      history, validation checks, diff, usage and approve/reject bound to the diff endpoint's sha256.
+    New endpoints (viewer, zod-validated; 13 tests in tests/unit/api/dashboard-endpoints.test.ts, 1 skipped for the
+      Developer Mode symlink case): /api/queue/status, /api/audit, /api/jobs/:id/{validations,diff,retries,root-cause,usage}.
+      Workers count is null with a reason (queue port has no registry). Usage is null with a reason until Omega/Tirion return it.
+    Client helper tests: tests/unit/client-api-helpers.test.ts (SSE parser, backoff, request helper).
+    Verified: npm run typecheck exit 0; npm run test:unit exit 0 (407 tests, 405 pass, 0 fail, 2 skipped);
+      client npx tsc --noEmit exit 0; client npm run build exit 0; calculator.js SHA unchanged.
+    Not verified: dashboard against a live API in a browser. Radix UI was never installed and is no longer mentioned in client/ or docs.
     Blocker: Docker not running; live API not connected to dashboard
-    Known mismatches with the current API (not fixed, scaffold was specified verbatim):
-      - calls /api/queue/status and /api/audit, which the server does not expose (server has /api/metrics/summary)
-      - reads job.status; the server job entity uses state
-      - sends no Authorization header; uses EventSource for /api/events, which needs the bearer header
-      - Radix UI packages not installed (not imported by any file; @radix-ui/react-badge does not exist)
     Unblock: docker-compose up (after Docker is running); set VITE_API_URL in client/.env
 
   Documentation                                          COMPLETED

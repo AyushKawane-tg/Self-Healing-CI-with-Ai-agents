@@ -17,7 +17,7 @@ Legend: `[x]` COMPLETED, `[~]` PARTIAL, `[ ]` BLOCKED or NOT STARTED.
 - [~] Phase 7 Backend API and database. Status: PARTIAL. MongoDB BLOCKED; DATA_STORE=mongo refused at startup.
 - [~] Phase 8 Distributed queue and workers. Status: PARTIAL. Redis/BullMQ BLOCKED.
 - [~] Phase 9 Security and observability. Status: PARTIAL. Docker BLOCKED; OTLP collector not configured.
-- [~] Phase 10 Dashboard and production deployment. Status: PARTIAL. Scaffold builds; live API not connected; Docker BLOCKED.
+- [~] Phase 10 Dashboard and production deployment. Status: PARTIAL. Dashboard matches the API contract (verified against fakes; client tsc and build exit 0); not run against a live API in a browser; Docker BLOCKED.
 - [x] Documentation. Status: COMPLETED
 
 ## Acceptance criteria (promt.txt section 21)
@@ -34,7 +34,7 @@ Legend: `[x]` COMPLETED, `[~]` PARTIAL, `[ ]` BLOCKED or NOT STARTED.
 | Generate a structured repair report | done | |
 | Persist execution history | partial | Memory store only |
 | Create a GitHub pull request | blocked | Port without a live client |
-| Display the complete execution lifecycle on a dashboard | partial | Scaffold only |
+| Display the complete execution lifecycle on a dashboard | partial | Dashboard pages and endpoints exist, tested against fakes only |
 | Enforce human approval | done | Approve/reject need the approver role and a matching patch hash |
 | Process concurrent repair jobs safely | partial | In-process locks only |
 | Recover from worker and infrastructure failures | partial | In-process lease requeue only |

@@ -62,10 +62,18 @@ Two more routes exist in the working tree (added outside FEAT-006, with tests `t
 
 `approve` and `reject` need the approver role. The body must carry `validatedPatchSha256`, the SHA-256 of the bytes of `validated.patch`. Get it from `GET /api/jobs/:jobId/report`. The job must be `awaiting_human_approval`. A hash that does not match the stored one returns 409 `patch_hash_mismatch` and writes nothing. Each decision writes an approval record and an audit entry.
 
-## Known gaps against the dashboard
+## Dashboard endpoints
 
-The dashboard scaffold in `client/` was written before the API was final. It does not yet match the server:
+All are read-only and need the viewer role. Wire types are in `src/api/contract.ts`, which the dashboard imports with `import type`. Report files are read from `reports/<jobId>/`. A stored directory outside the reports root, a link, or a file with more than one hard link returns 404.
 
-- It calls `/api/queue/status` and `/api/audit`, which do not exist. `/api/metrics/summary` carries queue depth.
-- It reads jobs with `status`, `repository` and `failureCategory`. The server job entity uses `state`.
-- It sends no `Authorization` header and uses `EventSource` for `/api/events`.
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/queue/status` | Queue depth (`waiting`, `active`, `deadLetter`). `workers` is `null` with `workersReason` because the queue port has no worker registry |
+| GET | `/api/audit` | Paged audit history. Query: `limit`, `offset`, optional `jobId` |
+| GET | `/api/jobs/:jobId/validations` | Stored validation summary plus `checks` and `qualityGates` from `report.json` (null before a report exists) |
+| GET | `/api/jobs/:jobId/diff` | `validated.patch` text, its `sha256`, and `approvable` (true when the job awaits approval and the hash equals the job's validated hash) |
+| GET | `/api/jobs/:jobId/retries` | Attempt history from the report, or from stored attempts when no report exists |
+| GET | `/api/jobs/:jobId/root-cause` | Diagnosis from the report. 404 `diagnosis_not_found` before one exists |
+| GET | `/api/jobs/:jobId/usage` | Token usage, or nulls with a `reason` (Omega and Tirion do not return usage today) |
+
+The dashboard sends `Authorization: Bearer` on every request, including `/api/events`, which it reads with a fetch stream. It keeps the key in `sessionStorage`. In dev, Vite proxies `/api` to `http://localhost:3000`, so the API needs no CORS.

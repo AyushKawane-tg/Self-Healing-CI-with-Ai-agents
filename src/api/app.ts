@@ -7,7 +7,13 @@ import type { ApiConfig } from "../config/api.config.js";
 
 import { EventsController, type EventStreamOptions } from "../controllers/events.controller.js";
 
+import { JobDetailsController } from "../controllers/job-details.controller.js";
+
 import { JobsController } from "../controllers/jobs.controller.js";
+
+import { OpsController } from "../controllers/ops.controller.js";
+
+import { DEFAULT_REPORTS_ROOT } from "../services/report.service.js";
 
 import { MetricsController } from "../controllers/metrics.controller.js";
 
@@ -37,7 +43,14 @@ import { eventsRouter } from "./routes/events.routes.js";
 
 import { healthRouter } from "./routes/health.routes.js";
 
+import { jobDetailsRouter } from "./routes/job-details.routes.js";
+
 import { jobsRouter } from "./routes/jobs.routes.js";
+
+import {
+    auditRouter,
+    queueRouter
+} from "./routes/ops.routes.js";
 
 import { metricsRouter } from "./routes/metrics.routes.js";
 
@@ -68,6 +81,9 @@ export interface AppDeps {
 
     // Polling interval and heartbeat for GET /api/events. Defaults apply when omitted.
     events?: Partial<EventStreamOptions>;
+
+    // Directory that holds reports/<jobId>/. Report files outside it are never served.
+    reportsRoot?: string;
 }
 
 // Builds the Express app without listening. Tests listen on port 0.
@@ -131,6 +147,19 @@ export function createApp(deps: AppDeps): Express {
 
             jobsRouter(new JobsController(store, deps.queue, clock))
         );
+
+        authenticated.use(
+
+            "/jobs",
+
+            jobDetailsRouter(new JobDetailsController(store, deps.reportsRoot ?? DEFAULT_REPORTS_ROOT))
+        );
+
+        const ops = new OpsController(store, deps.queue, clock);
+
+        authenticated.use("/queue", queueRouter(ops));
+
+        authenticated.use("/audit", auditRouter(ops));
 
         authenticated.use(
 
