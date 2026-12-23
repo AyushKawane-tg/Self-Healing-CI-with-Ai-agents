@@ -215,26 +215,84 @@ Blocker: SonarQube (no server). dependency-scan on the fixture (no lockfile in t
 ==================================================
 Phase 6 - GitHub and CI/CD integration (promt.txt section 14)
 ==================================================
-Status: NOT STARTED
-Verified: -
-Verification commands: -
-Blocker: -
+Status: PARTIAL
+Scope: FEAT-005 plan items 6.1 to 6.5 (local parts). Live GitHub is BLOCKED.
+Commit: 58a7a62 "feat: add GitHub webhook intake, REST API with authz, and repair queue worker".
+Implemented:
+  - 6.1 src/integrations/github/webhook-verifier.ts checks X-Hub-Signature-256 as HMAC-SHA256 over the raw body, compared with timingSafeEqual. It fails closed when the secret is missing. tests/unit/webhook-verifier.test.ts (6 cases, synthetic secret).
+  - 6.2 src/integrations/github/webhook-guard.ts has a DeliveryStore port. It dedupes X-GitHub-Delivery for 24 h and rejects a payload whose updated_at is older than 24 h. InMemoryDeliveryStore is marked single-process only. tests/unit/webhook-guard.test.ts (5 cases).
+  - 6.3 src/integrations/github/workflow-run-parser.ts validates the workflow_run shape with zod. It returns repository, head SHA, run ID, head branch, workflow name, and actor. It ignores runs that are not completed or did not fail, runs on agentic-cicd/repair/ branches, and runs started by the app bot. Synthetic fixtures are in tests/unit/fixtures/. tests/unit/workflow-run-parser.test.ts (7 cases).
+  - 6.4 src/services/repository-checkout.service.ts clones a local path into a temp directory, runs checkout --detach <sha>, creates agentic-cicd/repair/<jobId>, runs git apply --check then git apply --index, and commits with -c user.name and -c user.email. It has no push function and changes no config. A marker file limits commit and removal to checkouts this module created. tests/unit/repository-checkout.test.ts (6 cases, temp git repository built by the test).
+  - 6.5 src/integrations/github/github.port.ts defines GitHubPort (listJobs, getJobLogs, createPullRequest, createStatus), MINIMUM_GITHUB_PERMISSIONS, and buildInstallationTokenRequest, which fails on an empty repository list. tests/unit/github-permissions.test.ts (5 cases).
+Deviations from the plan:
+  - The apply step uses git apply --index, which stages the patched paths. The plan named git apply alone.
+  - The minimum permission set adds actions: read (listJobs and getJobLogs need it) and metadata: read. Contents write, pull requests write, and checks write match the plan.
+  - createStatus is specified as a check run (checks: write), not a commit status.
+  - The failing job name is the workflow name. Identifying the failed job and step needs the live jobs API.
+BLOCKED (not built against live services, not run):
+  - GitHub App: app ID, private key, installation, and webhook URL. Creating them is an external resource and needs approval.
+  - Live GitHub client for listJobs, getJobLogs, createPullRequest, and createStatus. The port has no implementation.
+  - Real webhook delivery from GitHub, failed job and step identification, pull request creation, status checks, and report attachment to a pull request.
+  - Dedicated test repository for live integration tests.
+Verified: see the FEAT-005 command list below.
 
 ==================================================
 Phase 7 - Backend API and database (promt.txt section 15)
 ==================================================
-Status: NOT STARTED
-Verified: -
-Verification commands: -
-Blocker: -
+Status: PARTIAL
+Scope: FEAT-005 plan items 7.1 to 7.6. Storage is in memory only (DATA_STORE=memory). MongoDB is BLOCKED.
+Commit: 58a7a62 (same commit as Phase 6).
+Implemented:
+  - 7.1 express 5.3.0 and zod 4.6.7 are dependencies. @types/express 5.0.6 is a dev dependency. All three were added with npm install, and no existing dependency changed version. src/config/api.config.ts validates env with zod. API_KEYS is required, and each entry is id:role:secret. Only SHA-256 digests of keys are kept. tests/unit/api-config.test.ts (10 cases).
+  - 7.2 src/api/app.ts exports createApp(deps). Routes are in src/api/routes/*.ts, middleware in src/api/middleware/*.ts, and controllers in src/controllers/*.ts. Routes: GET /health, GET /ready, POST /api/webhooks/github, GET and POST /api/repositories, and GET /api/jobs, GET /api/jobs/:jobId, POST retry, POST cancel, GET attempts, GET report, POST approve, POST reject. Roles: viewer < operator < approver. Page limit is at most 100. The token bucket per key is set by API_RATE_LIMIT_CAPACITY and API_RATE_LIMIT_REFILL_PER_SECOND. The error handler returns {error: {code, message}} and never a stack trace.
+  - 7.3 src/repositories/repository.interfaces.ts defines the users, repositories, webhook events, failures, jobs, attempts, validations, reports, approvals, and audit log stores. Optimistic concurrency is enforced through a version field. src/repositories/memory/* is selected only by DATA_STORE=memory. src/repositories/mongo/* holds the adapter and index definitions. It is not run.
+  - 7.4 tests/unit/api/*.test.ts (46 cases). The tests start the real app on port 0 and call it with fetch. Cases: 401, 403, 400, pagination bounds, 429, 409 on hash mismatch, and one audit entry per approval.
+  - 7.5 POST /api/jobs/:jobId/approve and /reject require the approver role. The body must carry validatedPatchSha256, which must equal the job's stored hash, and the job must be awaiting_human_approval. A mismatch returns 409 and writes nothing. Each decision writes an approval record and an audit entry.
+  - 7.6 src/server.ts is the entry point. package.json: dev runs tsx watch src/server.ts, and start runs node dist/server.js. quickstart.ts is unchanged and kept.
+Deviations from the plan:
+  - The webhook route is authenticated by its GitHub signature, not by an API key, because GitHub does not send one.
+  - DATA_STORE=mongo is refused at startup with a BLOCKED message.
+  - The Mongo adapter codes against a small port, not the MongoDB driver. The driver is not in the D9 dependency list, so it was not added.
+  - Users and failures are stored, but no code path writes them yet. Organizations are not in the plan's item 7.3 list.
+  - POST /api/repositories records a name only. It does not map the name to a local path.
+Smoke run (built dist/server.js, synthetic viewer key, DATA_STORE=memory, WORKER_ENABLED=false): /health 200. /ready 200 with {"status":"ready","dataStore":"memory"}. GET /api/jobs without a key 401. GET /api/jobs with the viewer key 200 with an empty page.
+BLOCKED (not run):
+  - MongoDB: no server exists, so the adapter, the index creation, and the /ready check against a real database are not verified.
+  - Production hosting of the API and its /ready endpoint.
 
 ==================================================
 Phase 8 - Distributed queue and workers (promt.txt section 16)
 ==================================================
-Status: NOT STARTED
-Verified: -
-Verification commands: -
-Blocker: -
+Status: PARTIAL
+Scope: FEAT-005 plan items 8.1 to 8.5 (local parts). The BullMQ and Redis adapter is BLOCKED.
+Commit: 58a7a62 (same commit as Phase 6).
+Implemented:
+  - 8.1 src/domain/job-state-machine.ts defines 13 states and one transition table. Terminal states are approved, rejected, cancelled, and manual_review_required. Retryable states are failed, escalated, and dead_letter. An illegal transition throws IllegalTransitionError. tests/unit/job-state-machine.test.ts (7 cases).
+  - 8.2 src/domain/idempotency.ts computes sha256 over repository|headSha|failingJobName. It rejects an empty part or a part that contains the separator, so two inputs cannot collide. tests/unit/idempotency.test.ts (5 cases).
+  - 8.3 src/queue/job-queue.ts is the port: enqueue, reserve, heartbeat, ack, nack, release, cancel, requeue, requeueExpired, and depth. src/queue/memory-job-queue.ts is the single-process reference. It covers backoff through the retry service, dead-lettering after maxAttempts, lease-expiry requeue, idempotent enqueue, and cancel. tests/unit/memory-job-queue.test.ts (8 cases).
+  - 8.4 src/domain/repo-concurrency.ts holds a per-repository limit and a branch lock. The lock is in-process only, and the file says so. tests/unit/repo-concurrency.test.ts (6 cases).
+  - 8.5 src/workers/repair-worker.ts polls the queue and runs one job at a time. It heartbeats the lease, aborts a run at the job deadline (job becomes failed), on cancel (job becomes cancelled), and on shutdown (job returns to queued after shutdownDeadlineMs). It requeues expired leases on start. The runner is injected. src/server.ts supplies runRepairWorkflow. tests/unit/repair-worker.test.ts (8 cases): deadline, graceful shutdown, shutdown requeue, crash recovery, concurrency deferral, retry and dead-letter, cancel through the heartbeat, and a normal run that stores the validated patch hash.
+  - src/workflows/repair.workflow.ts gained an optional WorkflowInput.signal. The workflow stops before its next state when the signal is aborted. The default is unchanged, so no existing caller changes behavior.
+Deviations from the plan:
+  - The workflow reports only its final state, so the worker moves a job from running straight to its final state. diagnosing, repairing, and validating exist in the state machine, but the worker never enters them.
+  - Retry from the API moves failed, escalated, and dead_letter jobs back to queued and re-queues the item. A job that hit its deadline is not retried automatically.
+  - The validated patch hash is SHA-256 over the bytes of validated.patch in the report directory. The approver gets the hash from GET /api/jobs/:id/report.
+  - server.ts runs the worker only for repositories in REPAIR_REPOSITORY_ALLOWLIST. Other repositories end as manual_review_required. The workflow still repairs only demo-repository, because the services read a fixed path.
+  - SIGTERM and SIGINT call worker.stop() in server.ts. The tests call stop() directly. No test sends a real signal.
+  - The e2e test (npm run test:e2e) and npm run repair:demo were not re-run for this feature. The workflow change is inert when no signal is passed, and the unit suite covers the workflow.
+BLOCKED (not built against live services, not run):
+  - BullMQ adapter over Redis. The JobQueue port is shaped for it.
+  - Shared state across processes: queue leases, repository locks, and webhook delivery dedupe need Redis or MongoDB. Each one is per process today.
+  - Hosted worker processes and multi-worker recovery tests.
+FEAT-005 verification commands (actual results, Phases 6 to 8):
+  1. npm run typecheck -> exit 0 (after every item and at the end).
+  2. npm run build -> exit 0. dist/server.js and dist/main.js created.
+  3. npm run test:unit -> exit 0. 348 tests, 347 pass, 0 fail, 1 skipped (the file-symlink case; this host has no symlink privilege).
+  4. npm start with API_KEYS unset -> exit 1. Output: "Startup refused: API_KEYS is not set. The API refuses to start without at least one key (format: id:role:secret, roles viewer, operator, approver)."
+  5. Smoke run of dist/server.js with a synthetic viewer key, DATA_STORE=memory, WORKER_ENABLED=false: /health 200, /ready 200, /api/jobs without a key 401, /api/jobs with the viewer key 200.
+  6. demo-repository/src/calculator.js SHA-256: 147B29D9A7CE9F05450C9E27BE350B7CEADAE5A3688D53376C45D9F4356DD429 (unchanged).
+Not run: live GitHub, MongoDB, Redis, and hosting (BLOCKED). No Gemini or Tirion call was made by FEAT-005, so no API quota was used.
+Blockers for Phases 6 to 8 (all live services): GitHub App and webhook URL, live GitHub client, MongoDB server and adapter run, Redis and BullMQ adapter, hosted deployment.
 
 ==================================================
 Phase 9 - Security and observability (promt.txt section 17)
@@ -282,5 +340,7 @@ Scripts (promt.txt section 11, package.json scripts)
 Status: PARTIAL
 Added by FEAT-004: build (tsc -p tsconfig.build.json), test (runs test:unit), test:unit, test:integration, test:e2e, repair:demo.
 Verified: npm run typecheck, npm run build, npm run test:unit, npm run test:e2e, npm run repair:demo (see Phase 3.10).
-Not yet: dev and the API and worker scripts (FEAT-005). start still runs quickstart.ts.
-Blocker: none for FEAT-004 scripts.
+Added by FEAT-005: dev (tsx watch src/server.ts). start now runs node dist/server.js (API and worker). quickstart.ts is kept and is no longer started by npm start.
+Verified by FEAT-005: npm run typecheck, npm run build, npm run test:unit, and npm start with API_KEYS unset (exit 1, fail closed).
+Not yet: docs:check, dashboard scripts, and Docker scripts (FEAT-006).
+Blocker: none for the local scripts.
