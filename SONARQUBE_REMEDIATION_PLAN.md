@@ -22,7 +22,7 @@ Each row was checked against the code at the given line. "Real" means the code d
 
 | ID | Location | Rule summary | Verified cause | Proposed fix | Regression risk | Tests |
 |---|---|---|---|---|---|---|
-| S1 | client/src/api/token.ts:13 | Browser storage poisoning via unsanitized input | saveToken writes the raw value from TokenForm (user typed) into sessionStorage with no check | Trim and validate the value against the API key format from api.config.ts before storing; reject with a clear error | Low. Valid keys still work. Malformed keys are refused earlier | Unit test: accepts a valid key, rejects empty, whitespace, control characters, over-length |
+| S1 | client/src/api/token.ts:13 | Browser storage poisoning via unsanitized input | saveToken wrote the user-typed key into sessionStorage | Keep the key in a module variable only (no browser storage); validate it before storing in memory | Users sign in again after a page reload | Unit test: accepts a valid key, rejects malformed keys |
 | S2 | src/services/syntax-check.service.ts:136-137 | Publicly writable directories (TEMP, TMP) | Child process env passes the system TEMP and TMP directories | Test removing TEMP and TMP; if node --check still runs on Windows, remove them. If a tool needs them, point them to a per-run private directory the app creates and deletes | Medium on Windows. Needs a run to confirm | Existing syntax-check tests plus repair-validation integration |
 | S3 | src/services/test-runner.service.ts:44-45 | Same rule | Same pattern as S2 | Same decision as S2. Consider reusing one shared env builder instead of a copy | Medium | test-runner tests; repair demo |
 | S4 | src/validators/shared.ts:56, 58 | Same rule | Shared allowlist (the env builder used by validators) includes TEMP and TMP | Same decision as S2 applied in one place | Medium, affects all validators | validator tests; quality-gate tests |
@@ -73,7 +73,7 @@ Every regex rewrite (R3, R5 to R17) changes the implementation but not the inten
 | 8 | SONARQUBE_REMEDIATION_REPORT.md | Written |
 ## 4. Decisions (applied)
 
-D1. Token storage (S1). Applied: validation only, sessionStorage kept. Validation only is the minimal fix. sessionStorage stays readable by any script on the page, so an XSS bug would still expose the key. Moving the token to memory-only storage fixes that but means users re-enter the key after a page reload. Choose one. Default: validation only.
+D1. Token storage (S1). Applied: the key is held in memory only and never written to browser storage. Validation alone was not enough: Sonar kept flagging the storage write. Trade-off: a page reload signs the user out.
 
 D2. TEMP and TMP (S2 to S4). Applied: removed from child environments. Removing them is the cleanest. A per-run private directory is the safer fallback if a tool needs them. On Windows, file permissions cannot be enforced the same way as on Linux, so the Sonar hotspot may stay open after either change. Choose one. Default: remove, then test. Fall back to a per-run directory only if a test fails.
 

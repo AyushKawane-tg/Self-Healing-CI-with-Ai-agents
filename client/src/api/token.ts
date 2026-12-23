@@ -1,8 +1,9 @@
-// The bearer token lives in sessionStorage: cleared when the tab closes, never in the bundle.
-const KEY = 'agentic-cicd.token';
+// The bearer token lives in memory only. It is never written to browser storage, so a reload
+// signs the user out and the key is not left behind when the tab closes.
+let currentToken: string | null = null;
 
 // Matches the server rule in src/config/api.config.ts (16 or more characters, no commas, no line breaks).
-// Control characters are refused too, so a pasted value cannot carry them into storage. Also capped at 512.
+// Control characters are refused too, so a pasted value cannot carry them into memory. Also capped at 512.
 const TOKEN_PATTERN = /^[^\x00-\x1f\x7f,\u2028\u2029]{16,512}$/;
 
 // Trims and validates a token entered by the user. Throws when the value is not a valid key.
@@ -15,17 +16,13 @@ export function normalizeToken(raw: string): string {
 }
 
 export function loadToken(): string | null {
-  try {
-    return sessionStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
+  return currentToken;
 }
 
 export function saveToken(token: string): void {
-  sessionStorage.setItem(KEY, normalizeToken(token));
+  currentToken = normalizeToken(token);
 }
 
 export function clearToken(): void {
-  sessionStorage.removeItem(KEY);
+  currentToken = null;
 }

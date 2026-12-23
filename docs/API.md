@@ -76,4 +76,4 @@ All are read-only and need the viewer role. Wire types are in `src/api/contract.
 | GET | `/api/jobs/:jobId/root-cause` | Diagnosis from the report. 404 `diagnosis_not_found` before one exists |
 | GET | `/api/jobs/:jobId/usage` | Token usage, or nulls with a `reason` (Omega and Tirion do not return usage today) |
 
-The dashboard sends `Authorization: Bearer` on every request, including `/api/events`, which it reads with a fetch stream. It keeps the key in `sessionStorage`. In dev, Vite proxies `/api` to `http://localhost:3000`, so the API needs no CORS.
+The dashboard sends `Authorization: Bearer` on every request, including `/api/events`, which it reads with a fetch stream. It keeps the key in memory only, so a page reload asks the user to sign in again. In dev, Vite proxies `/api` to `http://localhost:3000`, so the API needs no CORS.
