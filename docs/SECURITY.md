@@ -59,6 +59,18 @@ Repairs are never merged automatically. A validated job stops at `awaiting_human
 
 Docker is not running, so Tirion executes in a temporary directory on the host OS instead of a container. There is no network namespace isolation, no CPU or memory cgroup limit, and no non-root user enforcement. The allowlist gate, the path checks and Tirion's own sandbox flags are the compensating controls. To unblock, start Docker on a Linux host and configure the Docker sandbox in `omega.agent.json`.
 
+## GitHub App least privilege
+The live client (`src/integrations/github/live-github-client.ts`) authenticates as a GitHub App. `createAppJwt` signs RS256 with `node:crypto` (iat 60 s back, exp 9 min). Each installation token is requested for one repository with the permissions below. `createLiveGitHubClient` throws when `GITHUB_APP_ID` or `GITHUB_APP_PRIVATE_KEY` is missing or the key is invalid, and its messages name variables only.
+
+| Permission | Level | Used for |
+| --- | --- | --- |
+| contents | write | push the repair branch |
+| pull_requests | write | open the repair PR and comment |
+| checks | write | create the check run |
+| actions | read | list jobs and download job logs |
+| metadata | read | required by GitHub |
+
+GitHub cannot scope `contents: write` to a branch prefix, so the token could write to any branch the App can see. Enable branch protection on default and release branches in every repository the App is installed on. The code adds its own guards: `src/services/repair-branch.service.ts` pushes only `refs/heads/agentic-cicd/repair/<jobId>` to the same ref, never forces, and refuses protected names. The client has no merge, deploy or branch deletion method. The git token travels in the environment (`http.extraheader`), never in argv or the remote URL, and error text is scrubbed. Loop prevention uses `isRepairBranch` and the app bot check in `workflow-run-parser.ts`. The live path was tested with a fake transport and a local bare repository only. It has never contacted GitHub.
 ## Never commit secrets
 
 `.env` is gitignored. Do not commit API keys, webhook secrets or GitHub App private keys.

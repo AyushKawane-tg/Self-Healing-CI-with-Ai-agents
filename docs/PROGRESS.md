@@ -13,7 +13,7 @@ Legend: `[x]` COMPLETED, `[~]` PARTIAL, `[ ]` BLOCKED or NOT STARTED.
 - [x] Phase 3.10 End-to-end local integration. Status: COMPLETED
 - [x] Phase 4 Advanced failure classification. Status: COMPLETED
 - [~] Phase 5 Advanced validation and quality gates. Status: PARTIAL. Gate wired into validateRepair; SonarQube path verified against fakes only (no live server); dependency-scan blocked on lockfile-less demo.
-- [~] Phase 6 GitHub and CI/CD integration. Status: PARTIAL. GitHub App not created; no live client.
+- [~] Phase 6 GitHub and CI/CD integration. Status: PARTIAL. GitHub App not created; no live client. FEAT-004: live client, JWT auth and repair-branch push built and tested with a fake transport and a local bare repo; no GitHub App or test repo, live calls never executed.
 - [~] Phase 7 Backend API and database. Status: PARTIAL. Mongo driver adapter and contract suite written; BLOCKED: MongoDB not reachable, verified against fakes only. DATA_STORE=mongo exits 1 when unreachable.
 - [~] Phase 8 Distributed queue and workers. Status: PARTIAL. BullMQ adapter and contract suite written; BLOCKED: Redis not reachable, adapter verified against fake only.
 - [~] Phase 9 Security and observability. Status: PARTIAL. Docker BLOCKED; OTLP collector not configured.

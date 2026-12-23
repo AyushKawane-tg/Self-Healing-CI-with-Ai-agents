@@ -246,6 +246,10 @@ BLOCKED (not built against live services, not run):
   - Live GitHub client for listJobs, getJobLogs, createPullRequest, and createStatus. The port has no implementation.
   - Real webhook delivery from GitHub, failed job and step identification, pull request creation, status checks, and report attachment to a pull request.
   - Dedicated test repository for live integration tests.
+FEAT-004 additions (live client built, never run against GitHub):
+  - src/integrations/github/github-app-auth.ts (RS256 JWT, iat -60 s, exp 9 min), github-http.ts (Transport port, error mapping, fetch transport built only by a composition root), live-github-client.ts (installation token per repository, listFailedJobs with steps, downloadJobLogs, createPullRequest from repair branches only, createCheckRun, commentOnPR; no merge or deploy method), src/services/repair-branch.service.ts (clone at exact SHA, push to the repair branch only, token in env not argv). createLiveGitHubClient throws without GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY.
+  - Tests: github-app-auth, live-github-client (fake transport), repair-branch (local bare repo in os.tmpdir). Unit run: 476 tests, 473 pass, 0 fail, 3 skipped; typecheck exit 0.
+  - Blocker stays: no GitHub App or dedicated test repository; live calls never executed. Phase 6 remains PARTIAL.
 Verified: see the FEAT-005 command list below.
 
 ==================================================

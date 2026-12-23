@@ -4,6 +4,12 @@ import { z } from "zod";
 // are ignored, so a repair cannot trigger another repair.
 export const REPAIR_BRANCH_PREFIX = "agentic-cicd/repair/";
 
+// The one check for repair branches. Loop prevention and the push guard both use it.
+export function isRepairBranch(branch: string): boolean {
+
+    return branch.startsWith(REPAIR_BRANCH_PREFIX);
+}
+
 const workflowRunSchema = z.object({
 
     action: z.string(),
@@ -95,7 +101,7 @@ export function parseWorkflowRunEvent(
         return { relevant: false, reason: "run has no head branch" };
     }
 
-    if (run.head_branch.startsWith(REPAIR_BRANCH_PREFIX)) {
+    if (isRepairBranch(run.head_branch)) {
 
         return { relevant: false, reason: "run is on a repair branch" };
     }

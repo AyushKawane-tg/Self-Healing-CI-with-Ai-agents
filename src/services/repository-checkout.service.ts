@@ -61,8 +61,12 @@ export const DEFAULT_COMMIT_IDENTITY: CommitIdentity = {
 
 export interface CheckoutInput {
 
-    // Absolute path to a local repository. It is cloned, never modified.
+    // Absolute path to a local repository, or an https:// URL. It is cloned, never modified.
     sourcePath: string;
+
+    // Extra environment for the clone only, for example http.extraheader auth.
+    // Never put a token in sourcePath.
+    cloneEnv?: NodeJS.ProcessEnv;
 
     headSha: string;
 
@@ -165,7 +169,7 @@ function isUnderTemp(path: string): boolean {
 
 // True when the checkout sits in an OS temp directory with this module's marker file.
 // When branch is given, the marker must also name that branch.
-async function isOwnedCheckout(
+export async function isOwnedCheckout(
 
     checkoutPath: string,
 
@@ -193,7 +197,9 @@ async function git(
 
     args: readonly string[],
 
-    cwd: string
+    cwd: string,
+
+    extraEnv: NodeJS.ProcessEnv = {}
 ): Promise<BoundedResult> {
 
     return runBounded("git", args, {
@@ -202,7 +208,7 @@ async function git(
 
         timeoutMs: GIT_TIMEOUT_MS,
 
-        env: gitEnv()
+        env: { ...gitEnv(), ...extraEnv }
     });
 }
 
@@ -232,9 +238,9 @@ export async function prepareRepairCheckout(
         timestamp
     });
 
-    if (!isAbsolute(input.sourcePath)) {
+    if (!isAbsolute(input.sourcePath) && !/^https:\/\/[^@\s]+$/.test(input.sourcePath)) {
 
-        return fail("sourcePath must be absolute");
+        return fail("sourcePath must be an absolute path or an https URL without credentials");
     }
 
     if (!SHA_PATTERN.test(input.headSha)) {
@@ -265,7 +271,9 @@ export async function prepareRepairCheckout(
 
             ["clone", "--no-hardlinks", "--quiet", "--", input.sourcePath, checkoutPath],
 
-            root
+            root,
+
+            input.cloneEnv
         );
 
         if (clone.error !== null || clone.timedOut || clone.exitCode !== 0) {
