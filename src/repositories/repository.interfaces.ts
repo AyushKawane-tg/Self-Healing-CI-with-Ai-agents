@@ -168,6 +168,38 @@ export interface ValidationEntity extends Versioned {
     createdAt: string;
 }
 
+export interface DiagnosisEntity extends Versioned {
+
+    id: string;
+
+    jobId: string;
+
+    category: string;
+
+    rootCause: string;
+
+    confidence: number | null;
+
+    createdAt: string;
+}
+
+export interface RepairProposalEntity extends Versioned {
+
+    // "<jobId>:<attempt>"
+    id: string;
+
+    jobId: string;
+
+    attempt: number;
+
+    // Hash of the proposed patch. Approval binds to this value.
+    patchSha256: string;
+
+    status: string;
+
+    createdAt: string;
+}
+
 export interface ReportEntity extends Versioned {
 
     // Equal to the job ID. The report body stays in reports/<jobId>/ on disk.
@@ -232,6 +264,10 @@ export interface DataStore {
     attempts: Repository<AttemptEntity>;
 
     validations: Repository<ValidationEntity>;
+
+    diagnoses: Repository<DiagnosisEntity>;
+
+    repairProposals: Repository<RepairProposalEntity>;
 
     reports: Repository<ReportEntity>;
 

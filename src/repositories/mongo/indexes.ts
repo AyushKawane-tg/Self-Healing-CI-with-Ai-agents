@@ -31,6 +31,10 @@ export const INDEX_DEFINITIONS: readonly IndexDefinition[] = [
 
     { collection: "validations", name: "validations_job", keys: { jobId: 1 }, unique: false },
 
+    { collection: "diagnoses", name: "diagnoses_job", keys: { jobId: 1 }, unique: false },
+
+    { collection: "repair_proposals", name: "repair_proposals_job_attempt", keys: { jobId: 1, attempt: 1 }, unique: true },
+
     { collection: "reports", name: "reports_job", keys: { jobId: 1 }, unique: true },
 
     { collection: "approvals", name: "approvals_job", keys: { jobId: 1 }, unique: false },

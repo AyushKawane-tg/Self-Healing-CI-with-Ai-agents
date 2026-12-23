@@ -3,8 +3,10 @@ import type {
     AttemptEntity,
     AuditEntity,
     DataStore,
+    DiagnosisEntity,
     FailureEntity,
     JobEntity,
+    RepairProposalEntity,
     ReportEntity,
     RepositoryEntity,
     UserEntity,
@@ -34,6 +36,10 @@ export function createMemoryDataStore(): DataStore {
         attempts: new MemoryRepository<AttemptEntity>(),
 
         validations: new MemoryRepository<ValidationEntity>(),
+
+        diagnoses: new MemoryRepository<DiagnosisEntity>(),
+
+        repairProposals: new MemoryRepository<RepairProposalEntity>(),
 
         reports: new MemoryRepository<ReportEntity>(),
 

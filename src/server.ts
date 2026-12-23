@@ -10,6 +10,8 @@ import { loadApiConfig } from "./config/api.config.js";
 
 import { loadRetryConfig } from "./config/retry.config.js";
 
+import { createInfra, type Infra } from "./composition/infra.js";
+
 import { createRealWorkflowDeps } from "./composition/real-deps.js";
 
 import { RepoConcurrency } from "./domain/repo-concurrency.js";
@@ -17,10 +19,6 @@ import { RepoConcurrency } from "./domain/repo-concurrency.js";
 import type { RepairJobPayload } from "./domain/repair-job.js";
 
 import { InMemoryDeliveryStore } from "./integrations/github/webhook-guard.js";
-
-import { MemoryJobQueue } from "./queue/memory-job-queue.js";
-
-import { createMemoryDataStore } from "./repositories/memory/memory-data-store.js";
 
 import { logger } from "./utils/logger.js";
 
@@ -88,31 +86,30 @@ function startServer(): void {
         return;
     }
 
-    if (config.dataStore === "mongo") {
+    createInfra(config, retry, process.env)
 
-        console.error(
+        .then(infra => runServer(config, retry, infra))
 
-            "Startup refused: DATA_STORE=mongo is BLOCKED. The MongoDB adapter has not run against a database. " +
+        .catch((error: unknown) => {
 
-            "Use DATA_STORE=memory for local development."
-        );
+            // InfraError messages name variables only, never their values.
+            console.error(`Startup refused: ${error instanceof Error ? error.message : String(error)}`);
 
-        process.exitCode = 1;
+            process.exitCode = 1;
+        });
+}
 
-        return;
-    }
+function runServer(
 
-    const store = config.dataStore === "memory" ? createMemoryDataStore() : null;
+    config: ReturnType<typeof loadApiConfig>,
 
-    const queue = new MemoryJobQueue<RepairJobPayload>({
+    retry: ReturnType<typeof loadRetryConfig>,
 
-        maxAttempts: retry.maxAttempts,
+    infra: Infra
 
-        backoffBaseMs: retry.backoffBaseMs,
+): void {
 
-        backoffMaxMs: retry.backoffMaxMs
-    });
-
+    const { store, queue } = infra;
     const app = createApp({
 
         config,
@@ -188,7 +185,7 @@ function startServer(): void {
 
         const drain = worker?.stop() ?? Promise.resolve();
 
-        drain.finally(() => process.exit(0));
+        drain.finally(() => infra.close().finally(() => process.exit(0)));
     };
 
     process.on("SIGTERM", shutdown);

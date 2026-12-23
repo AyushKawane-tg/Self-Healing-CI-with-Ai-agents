@@ -4,6 +4,7 @@ import { backoffDelayMs } from "../services/retry.service.js";
 
 import {
     LeaseLostError,
+    QueueFullError,
     type EnqueueResult,
     type HeartbeatResult,
     type JobQueue,
@@ -25,6 +26,9 @@ export interface MemoryJobQueueOptions {
     backoffBaseMs: number;
 
     backoffMaxMs: number;
+
+    // Backpressure: enqueue of a new key throws QueueFullError at this many waiting items.
+    maxWaiting?: number;
 
     clock?: () => number;
 
@@ -67,7 +71,7 @@ export class MemoryJobQueue<P> implements JobQueue<P> {
 
     private readonly items = new Map<string, Item<P>>();
 
-    private readonly options: Required<MemoryJobQueueOptions>;
+    private readonly options: Required<Omit<MemoryJobQueueOptions, "maxWaiting">> & { maxWaiting?: number };
 
     constructor(options: MemoryJobQueueOptions) {
 
@@ -115,6 +119,16 @@ export class MemoryJobQueue<P> implements JobQueue<P> {
         if (this.items.has(key)) {
 
             return { key, created: false };
+        }
+
+        if (this.options.maxWaiting !== undefined) {
+
+            const { waiting } = await this.depth();
+
+            if (waiting >= this.options.maxWaiting) {
+
+                throw new QueueFullError(this.options.maxWaiting);
+            }
         }
 
         this.items.set(key, {

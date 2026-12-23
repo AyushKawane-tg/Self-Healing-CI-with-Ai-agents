@@ -14,8 +14,8 @@ Legend: `[x]` COMPLETED, `[~]` PARTIAL, `[ ]` BLOCKED or NOT STARTED.
 - [x] Phase 4 Advanced failure classification. Status: COMPLETED
 - [~] Phase 5 Advanced validation and quality gates. Status: PARTIAL. Gate wired into validateRepair; SonarQube path verified against fakes only (no live server); dependency-scan blocked on lockfile-less demo.
 - [~] Phase 6 GitHub and CI/CD integration. Status: PARTIAL. GitHub App not created; no live client.
-- [~] Phase 7 Backend API and database. Status: PARTIAL. MongoDB BLOCKED; DATA_STORE=mongo refused at startup.
-- [~] Phase 8 Distributed queue and workers. Status: PARTIAL. Redis/BullMQ BLOCKED.
+- [~] Phase 7 Backend API and database. Status: PARTIAL. Mongo driver adapter and contract suite written; BLOCKED: MongoDB not reachable, verified against fakes only. DATA_STORE=mongo exits 1 when unreachable.
+- [~] Phase 8 Distributed queue and workers. Status: PARTIAL. BullMQ adapter and contract suite written; BLOCKED: Redis not reachable, adapter verified against fake only.
 - [~] Phase 9 Security and observability. Status: PARTIAL. Docker BLOCKED; OTLP collector not configured.
 - [~] Phase 10 Dashboard and production deployment. Status: PARTIAL. Dashboard matches the API contract (verified against fakes; client tsc and build exit 0); not run against a live API in a browser; Docker BLOCKED.
 - [x] Documentation. Status: COMPLETED

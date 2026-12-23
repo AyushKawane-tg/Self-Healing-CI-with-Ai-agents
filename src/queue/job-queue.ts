@@ -68,6 +68,18 @@ export class LeaseLostError extends Error {
     }
 }
 
+// Thrown by enqueue when the number of waiting items has reached the configured maximum.
+// A new key is refused. An existing key still returns created: false.
+export class QueueFullError extends Error {
+
+    constructor(readonly maxWaiting: number) {
+
+        super(`Queue is full: ${maxWaiting} items are already waiting`);
+
+        this.name = "QueueFullError";
+    }
+}
+
 export interface JobQueue<P> {
 
     enqueue(key: string, payload: P): Promise<EnqueueResult>;

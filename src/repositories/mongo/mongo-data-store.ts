@@ -3,8 +3,10 @@ import type {
     AttemptEntity,
     AuditEntity,
     DataStore,
+    DiagnosisEntity,
     FailureEntity,
     JobEntity,
+    RepairProposalEntity,
     ReportEntity,
     RepositoryEntity,
     UserEntity,
@@ -37,6 +39,10 @@ export function createMongoDataStore(database: MongoDatabasePort): DataStore {
         attempts: new MongoRepository<AttemptEntity>(database.collection("attempts"), "createdAt"),
 
         validations: new MongoRepository<ValidationEntity>(database.collection("validations"), "createdAt"),
+
+        diagnoses: new MongoRepository<DiagnosisEntity>(database.collection("diagnoses"), "createdAt"),
+
+        repairProposals: new MongoRepository<RepairProposalEntity>(database.collection("repair_proposals"), "createdAt"),
 
         reports: new MongoRepository<ReportEntity>(database.collection("reports"), "createdAt"),
 

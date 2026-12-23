@@ -296,6 +296,28 @@ BLOCKED (not built against live services, not run):
   - BullMQ adapter over Redis. The JobQueue port is shaped for it.
   - Shared state across processes: queue leases, repository locks, and webhook delivery dedupe need Redis or MongoDB. Each one is per process today.
   - Hosted worker processes and multi-worker recovery tests.
+
+--------------------------------------------------
+Phases 7 and 8 update (FEAT-003: MongoDB driver adapter and BullMQ adapter)
+--------------------------------------------------
+Status: Phase 7 PARTIAL, Phase 8 PARTIAL. BLOCKED: MongoDB not reachable. BLOCKED: Redis not reachable. Both adapters verified against fakes only; no real server ran.
+New dependencies (npm install mongodb bullmq ioredis, no others): mongodb 8.0.0 (official driver behind MongoDatabasePort), bullmq 6.9.0 (Redis job queue), ioredis 6.2.0 (Redis client for the lock store, the probe and expired-lease lookup). package.json and package-lock.json changed only for these.
+Implemented:
+  - DataStore gained diagnoses and repairProposals (interfaces, memory store, mongo store, unique index on repair_proposals jobId+attempt, index on diagnoses jobId).
+  - src/repositories/mongo/mongo-driver.ts: connectMongo wraps MongoClient into MongoDatabasePort, pings, runs ensureIndexes, and throws a message without the URI. Optimistic concurrency was verified in mongo-repository.ts: replaceOne filters on {_id, version}. The approval flow already binds to the patch hash, so no extra approvals index was added.
+  - src/queue/bullmq-port.ts (port plus RedisBullMqPort over bullmq manual processing), src/queue/bullmq-job-queue.ts (idempotency key = job ID, leases and heartbeat, retry with backoff, dead letter, cancel, release, requeue, crash recovery, backpressure), src/queue/lock-store.ts (memory and Redis SET NX style repo lock).
+  - QueueFullError and an optional maxWaiting option, implemented in both MemoryJobQueue and BullMqJobQueue.
+  - src/composition/infra.ts and src/server.ts: DATA_STORE=mongo requires MONGODB_URI and connects with a 5 s timeout. QUEUE_BACKEND=redis requires REDIS_URL. An unreachable backend exits 1 with a message that names the variable only. Default queue stays memory.
+  - .env.example documents MONGODB_URI, REDIS_URL, QUEUE_BACKEND, DATA_STORE as placeholders.
+Tests: tests/unit/support/repository-contract.ts run on the memory store (tests/unit/repository-contract-memory.test.ts). tests/unit/support/queue-contract.ts run on MemoryJobQueue and on BullMqJobQueue with a fake port (tests/unit/queue-contract.test.ts, plus repo-lock cases). tests/unit/infra.test.ts covers fail-closed startup with injected connectors. tests/integration/repository-contract-mongo.test.ts and tests/integration/queue-contract-redis.test.ts run the same contracts only when MONGODB_URI / REDIS_URL answer within 1.5 s, else print a skip reason and exit 0.
+Known gaps: RedisBullMqPort relies on bullmq 6 manual-processing calls (getNextJob, extendLock, moveTo*, token "0" for stalled recovery) that no real Redis exercised. A cancelled waiting item still counts in depth().waiting until reserved. A repo lock held elsewhere makes reserve() return null for that call.
+FEAT-003 verification (actual results):
+  - npm run typecheck -> exit 0. npm run build -> exit 0.
+  - npm run test:unit -> exit 0, 446 tests, 443 pass, 0 fail, 3 skipped.
+  - npx tsx tests/integration/repository-contract-mongo.test.ts -> exit 0 (SKIP: MONGODB_URI is not set; also exit 0 with an unreachable URI: SKIP, not reachable within 1500 ms).
+  - npx tsx tests/integration/queue-contract-redis.test.ts -> exit 0 (SKIP: REDIS_URL is not set; also exit 0 with an unreachable URL).
+  - DATA_STORE=mongo with an unreachable MONGODB_URI (real driver): exit 1, message "Startup refused: DATA_STORE=mongo but MongoDB is unreachable (MONGODB_URI)", URI not printed. QUEUE_BACKEND=redis with an unreachable REDIS_URL: exit 1, URL not printed.
+  - calculator.js SHA256 = 147B29D9A7CE9F05450C9E27BE350B7CEADAE5A3688D53376C45D9F4356DD429 (unchanged).
 FEAT-005 verification commands (actual results, Phases 6 to 8):
   1. npm run typecheck -> exit 0 (after every item and at the end).
   2. npm run build -> exit 0. dist/server.js and dist/main.js created.
