@@ -1,0 +1,17 @@
+{
+  "action": "completed",
+  "workflow_run": {
+    "id": 900000002,
+    "name": "CI",
+    "head_sha": "9c1185a5c5e9fc54612808977ee8f548b2258d31",
+    "head_branch": "agentic-cicd/repair/0f8fad5b-d9cb-469f-a165-70867728950e",
+    "conclusion": "failure",
+    "updated_at": "2026-01-15T11:45:00Z",
+    "actor": {
+      "login": "synthetic-developer"
+    }
+  },
+  "repository": {
+    "full_name": "synthetic-org/calculator-demo"
+  }
+}

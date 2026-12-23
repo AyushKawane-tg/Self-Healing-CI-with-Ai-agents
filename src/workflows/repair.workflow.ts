@@ -83,6 +83,9 @@ export interface WorkflowInput {
     repository: string;
 
     config: RetryConfig;
+
+    // Checked before each state. An aborted run stops with status failed.
+    signal?: AbortSignal;
 }
 
 // Every external step is injected. The real wiring lives in composition/real-deps.ts.
@@ -214,6 +217,11 @@ function statusForBlockedRepair(action: FailureAction): WorkflowStatus {
 }
 
 function enter(state: RunState, next: WorkflowState): void {
+
+    if (state.input.signal?.aborted) {
+
+        throw new Error("Workflow aborted before entering " + next);
+    }
 
     state.states.push(next);
 

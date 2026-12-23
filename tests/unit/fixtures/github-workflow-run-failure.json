@@ -1,0 +1,17 @@
+{
+  "action": "completed",
+  "workflow_run": {
+    "id": 900000001,
+    "name": "CI",
+    "head_sha": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+    "head_branch": "main",
+    "conclusion": "failure",
+    "updated_at": "2026-01-15T11:30:00Z",
+    "actor": {
+      "login": "synthetic-developer"
+    }
+  },
+  "repository": {
+    "full_name": "synthetic-org/calculator-demo"
+  }
+}
