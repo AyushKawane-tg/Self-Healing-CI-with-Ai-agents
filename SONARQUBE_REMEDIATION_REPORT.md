@@ -23,7 +23,7 @@ The Security and Reliability findings from the SonarQube export were fixed in co
 
 Security (16 in the export):
 
-- S1 `client/src/api/token.ts:13`: the API key is trimmed and checked before it is stored. The rule matches the server (16 or more characters, no commas, no control characters or line breaks), plus a 512-character cap.
+- S1 `client/src/api/token.ts:13`: the API key is no longer written to browser storage. It is held in a module variable, and the value is checked before it is stored in memory. Validating alone did not clear Sonar's finding.
 - S2 to S4 `syntax-check.service.ts`, `test-runner.service.ts`, `validators/shared.ts`: `TEMP` and `TMP` were removed from the child-process environment.
 - S5 and S6 `ci.yml`, S10 to S12 Dockerfiles and `client/Dockerfile`: `npm ci` runs with `--ignore-scripts`. Only `esbuild` and `msgpackr-extract` have install scripts. Both work without them: `esbuild` finds its platform binary through optional dependencies, and `msgpackr-extract` is an optional speedup with a JavaScript fallback.
 - S7 to S9 `ci.yml`: `npx` runs with `--no-install`, so it fails instead of downloading a package. The same change covers the secret-scan step, which the export did not list.
@@ -78,11 +78,11 @@ Configuration not in git: `.env` gained one line, `TIRION_EXECUTABLE`, which poi
 - Regexes with a lazy quantifier followed by an end anchor, or two adjacent `\s*` groups, backtrack quadratically on long input. The input here is model output, test logs and configuration strings.
 - Child processes inherited the system `TEMP` and `TMP` directories, which Sonar flags as publicly writable.
 - Install scripts ran during `npm ci`, and `npx` could download packages at build time.
-- The dashboard token was stored without validation. The Vite 5 toolchain had a critical advisory.
+- The dashboard key was written to browser storage, where any script on the page can read it.
 
 ## 9. Security improvements
 
-- Dashboard: validated API key before storage.
+- Dashboard: the API key stays in memory and is never written to browser storage.
 - Child processes: no `TEMP`/`TMP`.
 - CI and Docker: no install scripts, no on-demand `npx` downloads, pinned action SHAs, client audit step.
 - Dashboard tooling: Vite 8 and plugin-react 6, with 0 vulnerabilities in `npm audit`.
@@ -99,7 +99,7 @@ None. The export had no maintainability findings.
 
 ## 12. Breaking changes
 
-- The dashboard rejects an API key that is shorter than 16 characters, longer than 512, or contains a comma, a control character or a line break. The server applies the same rules except the 512-character cap, so a key the server accepts can be refused by the dashboard only when it is longer than 512 characters.
+- The dashboard rejects an API key that is shorter than 16 characters, longer than 512, or contains a comma, a control character or a line break. The server applies the same rules except the 512-character cap. A page reload now signs the dashboard user out.
 - Child processes no longer receive `TEMP` and `TMP`.
 - Shutdown logs a warning or error for each failed step instead of failing silently. The exit code is unchanged.
 
@@ -114,7 +114,7 @@ No API request or response shape changed.
 - The `TEMP`/`TMP` removal was verified with the unit tests and one real repair run. A real repair run on Windows with a tool that needs `TEMP` could still fail.
 - The `server.ts` shutdown change has no dedicated test.
 - Dockerfiles and the CI workflow have not run.
-- The dashboard token is still in `sessionStorage`. A script running on the page could read it. Memory-only storage would fix this and was not chosen.
+- A page reload signs the dashboard user out, because the key is held in memory only. This is intentional and removes the browser-storage write that Sonar flagged.
 - Mongo and Redis passwords were pasted into a chat. They must be rotated.
 
 ## 14. Rollback

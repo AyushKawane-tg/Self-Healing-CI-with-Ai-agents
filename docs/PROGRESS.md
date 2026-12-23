@@ -46,6 +46,6 @@ Status words used in this file:
 
 ## Decisions in effect
 
-- The dashboard keeps the API key in `sessionStorage` after validating its format. Moving it to memory-only storage is an option that was not taken.
+- The dashboard keeps the API key in memory only, after validating its format. Nothing is written to browser storage, so a page reload signs the user out.
 - Child processes do not receive `TEMP` or `TMP`. Tests that need a temp directory use the runner's own default.
 - The repair policy gate runs after diagnosis (see `docs/DECISIONS.md`).

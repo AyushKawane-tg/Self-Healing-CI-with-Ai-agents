@@ -16,6 +16,10 @@
     "workflow": "omega workflow run omega.workflow.json --input \"hello\" --json",
     "framework": "omega framework check .omega/framework/agentic-cicd/omega.framework.json --json",
     "check:scaffold": "tsx scripts/check-scaffold.ts",
+    "auto:start": "tsx src/autonomous/cli.ts start",
+    "auto:status": "tsx src/autonomous/cli.ts status",
+    "auto:summary": "tsx src/autonomous/cli.ts summary",
+    "auto:validate": "tsx src/autonomous/cli.ts validate",
     "prepack": "npm run check:scaffold"
   },
   "dependencies": {

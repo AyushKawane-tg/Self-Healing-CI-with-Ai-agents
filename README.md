@@ -45,6 +45,46 @@ Dashboard:
 cd client; npm install; npm run dev
 ```
 
+## Autonomous execution
+
+The agent runs unattended. It checks the demo repository on a fixed interval. When the tests fail, it diagnoses the failure with Omega and Gemini, generates a repair with Tirion, validates it in an isolated workspace, and stops at human approval. It never merges or deploys.
+
+Start a six-hour run (PowerShell, from the project folder):
+
+```powershell
+npm run auto:start -- --hours 6
+```
+
+Keep the terminal open. Press Ctrl+C to stop. The run finishes the current step, writes `shutdown` and `run_end`, and records the stop as a human intervention. Resume a stopped or crashed run with `npm run auto:start -- --resume <run-id>`.
+
+Commands:
+
+| Command | What it does |
+|---|---|
+| `npm run auto:start -- --hours 6` | Start a run. Options: `--cycle-seconds`, `--heartbeat-seconds`, `--max-model-per-hour`, `--max-repairs`, `--resume`. |
+| `npm run auto:status` | Show whether a run is active, its progress, and time since the last event. |
+| `npm run auto:summary` | Write `runs/<run-id>.summary.md` and `.json` from the event log. |
+| `npm run auto:validate -- --require-window` | Check the log. Exit 1 if it was edited or does not show the required window. |
+
+Options for `summary` and `validate`: `--run <run-id>` (default: the newest run), `--required-hours`, `--max-gap-seconds` (default 180).
+
+What a run records: every cycle, failure, model request, tool call, file change, validation, retry, budget limit, heartbeat and shutdown, each with a UTC timestamp. Active time (test runs, diagnosis, repair) is kept apart from idle time (waiting for the next cycle). A gap longer than the limit between events means the process was not running, and the validator reports it.
+
+Safeguards:
+
+- A failure is repaired once per fingerprint. The fingerprint covers the failing tests and the source files, so an unchanged failure is never repeated, and an edited one is handled again.
+- At most `--max-repairs` repair jobs per run (default 5).
+- Model requests are limited to `--max-model-per-hour` per rolling hour (default 20). A job that hits the limit is deferred, not failed.
+- Retries apply only to transient provider errors (timeouts, rate limits, dropped streams), with exponential backoff and jitter, up to the configured attempt count.
+- Only one run can hold `runs/.lock` at a time. A lock left by a stopped process is replaced.
+- Credentials from `.env` are redacted before anything is written. Local paths are replaced with `<workspace>` and `<home>`.
+
+Limitations, stated plainly:
+
+- The only repository the agent works on is `demo-repository`. There is no external job queue. A repair is started only for a failing test in that repository.
+- On a repository with no failing tests, the agent waits, and the log records those cycles as idle.
+- Windows can sleep or power down the machine. Set sleep to "Never" while plugged in, or the log will show a gap and the requirement check will fail.
+- The run does not use GitHub, MongoDB, Redis or Docker.
 ## Architecture
 
 A GitHub failure reaches the webhook, the API queues a job, a worker runs the repair workflow, Omega diagnoses, Tirion repairs, the validation pipeline checks the patch, a report is written, and a person approves. Locally the queue is in memory and the GitHub steps are ports without a live client. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

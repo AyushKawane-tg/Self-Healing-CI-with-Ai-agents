@@ -9,3 +9,5 @@ reports/
 .env
 
 .env
+runs/.lock
+runs/*.tmp
