@@ -133,8 +133,6 @@ export async function checkSyntax(
             env: {
                 PATH: process.env.PATH,
                 SystemRoot: process.env.SystemRoot,
-                TEMP: process.env.TEMP,
-                TMP: process.env.TMP
             }
         }
     );

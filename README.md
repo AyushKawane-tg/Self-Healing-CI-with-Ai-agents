@@ -4,13 +4,29 @@ Detects failed CI runs, diagnoses them with Omega and Gemini, generates repairs 
 
 ## Status
 
-No CI/CD is wired yet, so status is plain text.
+Verified on this machine:
 
-- Overall: PARTIAL. The local pipeline works. Live services are not connected.
-- Phases COMPLETED: 6 (immediate fix, 3.8, 3.9, 3.10, 4, documentation)
-- Phases PARTIAL: 7 (3.7, 5, 6, 7, 8, 9, 10)
-- Phases BLOCKED outright: 0. Each partial phase has a BLOCKED live-service part (see Blockers).
+- The repair pipeline runs end to end on `demo-repository` with real Gemini (through Omega) and real Tirion. The run ends in `awaiting_human_approval`, and the calculator fixture is unchanged.
+- `npm run typecheck`, `npm run build` and `npm run test:unit` pass. The unit suite has 522 tests: 519 pass, 3 are skipped (see below).
+- The dashboard in `client/` type-checks and builds.
+- Production dependencies and the dashboard have 0 known vulnerabilities in `npm audit`.
+- The shared repository contract passes against a real MongoDB Atlas cluster (9 of 9).
+- The shared queue contract passes against a real Redis instance (10 of 10).
 
+Not connected in this submission. These parts are built and tested with fakes, but were not run against the live service:
+
+- GitHub App: webhooks, pull requests and check runs.
+- Docker: OS-level sandbox isolation and the Compose stack. The Docker daemon is not running on the build machine.
+- SonarQube: the analysis and quality gate are not run inside the repair pipeline.
+- The API and worker running together on MongoDB and Redis.
+- The dashboard against a live API.
+- Deployment: the Dockerfiles, Compose file and CI workflow have not run.
+- OpenTelemetry export: tested only against a local fake collector.
+
+Skipped unit tests (3 of 522):
+
+- Two tests create a file symlink, which Windows allows only with Developer Mode or elevated rights. They run on any machine that has it.
+- One repository-contract check needs a store with unique indexes. The in-memory store does not enforce them, so the check is skipped there. The MongoDB run covers it.
 ## Quick start
 
 ```powershell
@@ -49,22 +65,21 @@ flowchart LR
 
 ## Phases
 
-| Phase | Title | Status | Blockers |
+| Phase | Title | Status | Notes |
 |---|---|---|---|
-| Immediate fix | Syntax check service, tsconfig coverage | COMPLETED | none |
-| 3.7 | Repair validation engine | PARTIAL | 1 symlink test skipped (no Developer Mode) |
-| 3.8 | Bounded retry mechanism | COMPLETED | none |
-| 3.9 | Repair report generation | COMPLETED | none |
-| 3.10 | End-to-end local integration | COMPLETED | none |
-| 4 | Advanced failure classification | COMPLETED | none |
-| 5 | Advanced validation and quality gates | PARTIAL | SonarQube not configured; gate not wired |
-| 6 | GitHub and CI/CD integration | PARTIAL | live GitHub App BLOCKED |
-| 7 | Backend API and database | PARTIAL | MongoDB BLOCKED |
-| 8 | Distributed queue and workers | PARTIAL | Redis/BullMQ BLOCKED |
-| 9 | Security and observability | PARTIAL | Docker/OS isolation BLOCKED |
-| 10 | Dashboard and production deployment | PARTIAL | scaffold only, live API not connected, Docker BLOCKED |
-| Documentation | README and docs/ | COMPLETED | none |
-
+| Immediate fix | Syntax check service, tsconfig coverage | Done | |
+| 3.7 | Repair validation engine | Done | One symlink test skipped without Windows Developer Mode |
+| 3.8 | Bounded retry mechanism | Done | |
+| 3.9 | Repair report generation | Done | |
+| 3.10 | End-to-end local integration | Done | Verified with real Gemini and Tirion |
+| 4 | Advanced failure classification | Done | |
+| 5 | Validation and quality gates | Done locally | SonarQube not connected. Saved reports still show gates as not run (known gap). |
+| 6 | GitHub and CI/CD integration | Built and tested with fakes | Live GitHub App not connected |
+| 7 | Backend API and database | Repository verified on MongoDB Atlas | API on MongoDB not run end to end |
+| 8 | Distributed queue and workers | Queue verified on Redis | API and worker not run end to end on Redis |
+| 9 | Security and observability | Local controls done | Docker isolation not available on this machine; OTLP tested with a fake collector |
+| 10 | Dashboard and deployment | Dashboard builds | Not run against a live API; deployment files not run |
+| Documentation | README and docs/ | Done | |
 ## Scripts
 
 | Script | Description |
@@ -78,18 +93,16 @@ flowchart LR
 | `npm run test:e2e` | Full workflow on `demo-repository` (quota) |
 | `npm run repair:demo` | Run the repair workflow on `demo-repository` |
 
-## Blockers
+## Connecting the live services
 
-1. Docker is not running: no OS-level isolation, no Compose stack.
-2. No MongoDB: `DATA_STORE=mongo` is refused.
-3. No Redis: the BullMQ adapter is not implemented.
-4. No GitHub App: no live webhooks, pull requests or status checks.
-5. SonarQube is not configured.
-6. Not deployed to a production host.
-7. Windows Developer Mode is off, so one symlink test is skipped.
+Each item below needs an account, a server or a machine. The steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-Unblock steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
-
+1. Docker: start the daemon, then run `docker compose up --build` on a Linux host.
+2. MongoDB: set `MONGODB_URI` and `DATA_STORE=mongo`.
+3. Redis: set `REDIS_URL` and `QUEUE_BACKEND=redis`.
+4. GitHub App: set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` and `GITHUB_WEBHOOK_SECRET`, and install the app on a test repository.
+5. SonarQube: set `SONAR_HOST_URL` and `SONAR_TOKEN`.
+6. Windows Developer Mode: turn it on to run the skipped symlink test.
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)

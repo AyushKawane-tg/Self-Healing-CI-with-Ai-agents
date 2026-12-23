@@ -160,7 +160,12 @@ export class RedisBullMqPort<D extends object> implements BullMqPort<D> {
         }
 
         // The worker's default lock is lockMs from construction. Apply the caller's value.
-        await job.extendLock(token, lockMs);
+        // extendLock resolves to 0 when the lock is already gone. Treat that as no job; the
+        // stalled-job recovery in requeueExpired picks it up later.
+        if ((await job.extendLock(token, lockMs)) !== 1) {
+
+            return null;
+        }
 
         return this.toPortJob(job, "active");
     }
@@ -191,9 +196,9 @@ export class RedisBullMqPort<D extends object> implements BullMqPort<D> {
 
         try {
 
-            await job.extendLock(token, lockMs);
-
-            return true;
+            // BullMQ resolves to 1 when extended and 0 when the lock expired or changed hands.
+            // It does not throw in that case, so the result must be checked.
+            return (await job.extendLock(token, lockMs)) === 1;
 
         } catch {
 

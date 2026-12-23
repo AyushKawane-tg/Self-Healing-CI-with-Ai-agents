@@ -25,14 +25,14 @@ Current reality: the webhook route, API, in-memory queue and worker run locally.
 | Component | Technology | Files | Status |
 |---|---|---|---|
 | Webhook intake | HMAC-SHA256, zod | `src/integrations/github/webhook-verifier.ts`, `webhook-guard.ts`, `workflow-run-parser.ts` | IMPLEMENTED |
-| GitHub client (list jobs, logs, PR, checks) | GitHub App | `src/integrations/github/github.port.ts` (port only) | BLOCKED |
+| GitHub client (list jobs, logs, PR, checks) | GitHub App | `src/integrations/github/github.port.ts` (port only) | Built, not connected |
 | Repository checkout and branch | git CLI | `src/services/repository-checkout.service.ts` | IMPLEMENTED (no push) |
 | REST API | Express 5.3, zod 4.6 | `src/api/`, `src/controllers/`, `src/server.ts` | IMPLEMENTED |
 | Data store, memory | in-process | `src/repositories/memory/` | IMPLEMENTED |
-| Data store, MongoDB | MongoDB | `src/repositories/mongo/` (adapter, not wired) | BLOCKED |
+| Data store, MongoDB | MongoDB | `src/repositories/mongo/` (adapter, not wired) | Built, not connected |
 | Job state machine, idempotency, repo locks | TypeScript | `src/domain/` | IMPLEMENTED (in-process) |
 | Queue port and memory queue | TypeScript | `src/queue/job-queue.ts`, `memory-job-queue.ts` | IMPLEMENTED |
-| Queue, BullMQ over Redis | BullMQ, Redis | none | BLOCKED |
+| Queue, BullMQ over Redis | BullMQ, Redis | none | Built, not connected |
 | Repair worker | TypeScript | `src/workers/repair-worker.ts` | IMPLEMENTED |
 | Repair workflow | TypeScript, OpenTelemetry spans | `src/workflows/repair.workflow.ts` | IMPLEMENTED |
 | Failure collection and classification | TypeScript | `src/services/failure-collector.service.ts`, `src/utils/failure.parser.ts`, `src/config/failure-policy.config.ts` | IMPLEMENTED |
@@ -40,13 +40,13 @@ Current reality: the webhook route, API, in-memory queue and worker run locally.
 | Repair generation | Tirion CLI | `src/providers/tirion.provider.ts`, `src/services/repair.service.ts` | IMPLEMENTED |
 | Bounded retry | TypeScript | `src/services/retry.service.ts`, `repair-orchestrator.service.ts` | IMPLEMENTED |
 | Validation engine and allowlist | TypeScript | `src/services/validation.service.ts`, `execution-allowlist.ts` | IMPLEMENTED |
-| Quality gate and 13 validators | TypeScript | `src/services/quality-gate.service.ts`, `src/validators/` | PARTIAL (not wired into the repair pipeline) |
-| SonarQube validator | SonarQube | `src/validators/` | BLOCKED |
+| Quality gate and 13 validators | TypeScript | `src/services/quality-gate.service.ts`, `src/validators/` | Done locally. Runs inside validateRepair; saved reports show gates as not run (known gap) |
+| SonarQube validator | SonarQube | `src/validators/` | Built, not connected |
 | Reports | TypeScript, git diff | `src/services/report.service.ts` | IMPLEMENTED |
 | Logging and redaction | TypeScript | `src/utils/logger.ts`, `redact.util.ts` | IMPLEMENTED |
-| Tracing | OpenTelemetry API | `src/observability/tracing.ts` | PARTIAL (no exporter) |
-| OS-level isolation | Docker | none | BLOCKED |
-| Dashboard | Vite, React 18, TypeScript | `client/` | PARTIAL (scaffold, live API not connected) |
+| Tracing | OpenTelemetry API | `src/observability/tracing.ts` | Built, not connected (OTLP exporter wired, tested with a fake collector) |
+| OS-level isolation | Docker | none | Built, not connected |
+| Dashboard | Vite, React 18, TypeScript | `client/` | Built, not connected (live API not run) |
 
 ## Directory structure
 

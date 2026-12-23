@@ -49,7 +49,7 @@ Dashboard: `cd client; npm install; npm run dev` (set `VITE_API_URL` in `client/
 
 Defaults marked "see" are defined in the named source file. Retry limits use `RETRY_*` variables (`src/config/retry.config.ts`).
 
-## Blocked items and how to unblock
+## Connecting the live services
 
 1. **Docker.** Not running on this Windows machine. Needed for OS-level isolated Tirion runs and the Compose stack. Install Docker Desktop on a Linux host (or WSL2 with Docker Desktop on Windows), confirm with `docker version`, then run `omega init` without `--sandbox local` to write a Docker sandbox into `omega.agent.json`.
 2. **MongoDB.** No server. Needed for `DATA_STORE=mongo`. Install MongoDB Community Server or use a free MongoDB Atlas cluster, and set `MONGODB_URI` in `.env`. The adapter in `src/repositories/mongo/` is not wired. Wire it and test with `DATA_STORE=mongo npm start`.
@@ -59,7 +59,7 @@ Defaults marked "see" are defined in the named source file. Retry limits use `RE
 6. **Production hosting.** Not deployed. Provision a Linux server (VM or container host), copy `dist/`, and run `node dist/server.js` with environment variables from a secrets manager.
 7. **Windows Developer Mode.** Needed for the skipped symlink test (`tests/unit/path-and-workspace.test.ts`, "rejects a file symlink"). Enable it in Windows Settings, Privacy & Security, For Developers.
 
-## Deployment files (all UNVERIFIED)
+## Deployment files (not run on this machine)
 None of these files has been built, started or run. The Docker client exists on the authoring machine, but the Docker daemon was not running (`docker info` could not reach the engine). Only `docker compose config -q` was executed (exit 0, static check, with `API_KEYS` set to a dummy value). Nothing here is a production-readiness claim.
 
 | File | Purpose |
@@ -72,23 +72,23 @@ None of these files has been built, started or run. The Docker client exists on 
 | `.github/workflows/ci.yml` | typecheck, build, unit tests, `npm audit --omit=dev --audit-level=high`, `scripts/secret-scan.ts`, client tsc and build. Never run on GitHub, action pins unchecked |
 | `scripts/secret-scan.ts` | Repo-local scan of tracked files; prints file and line, never the match |
 
-Run (on a Linux host with Docker, UNVERIFIED): `$env:API_KEYS="ops:approver:<secret>"; docker compose up --build`.
+Run (on a Linux host with Docker; not run here): `$env:API_KEYS="ops:approver:<secret>"; docker compose up --build`.
 
 ## Secret management
 Keep real values out of git. Provide them through the shell, an untracked `.env`, or the host's secret manager, and reference them from Compose with `${VAR}`. Rotate `API_KEYS`, `GITHUB_WEBHOOK_SECRET`, the GitHub App key and `SONAR_TOKEN` if exposed. Run `npx tsx scripts/secret-scan.ts` before committing.
 
-## Backup and recovery (procedure, UNVERIFIED)
+## Backup and recovery (procedure; not tested)
 - **MongoDB.** Schedule `mongodump --uri "$MONGODB_URI" --archive=<file> --gzip` (for example daily, with retention you choose) and copy archives off the host. Restore with `mongorestore --uri ... --archive=<file> --gzip --drop` into a scratch instance first. Run a restore test on a schedule and check job and audit counts. No dump or restore has been run.
 - **Redis.** Compose starts Redis with `--appendonly yes` and a volume. The queue holds in-flight work only; jobs and history live in MongoDB. After a Redis loss, restart the stack and re-enqueue jobs left in a non-terminal state. Recovery of leases has been tested against a fake only.
 - **Reports.** `reports/` holds `report.json` and patches per job. Back it up with the host's volume snapshots if the dashboard needs historic diffs.
 
-## Rollback (procedure, UNVERIFIED)
+## Rollback (procedure; not tested)
 1. Tag every image with the git SHA (`docker build -t agentic-cicd-api:<sha> -f Dockerfile.api .`) and pin those tags in Compose instead of building in place.
 2. To roll back, set the previous tags and run `docker compose up -d api worker client`.
 3. Database policy: there are no migrations today, only index creation at startup. If a release adds a schema change, make it additive and keep the previous version able to read it. Take a `mongodump` before upgrading.
 4. Drain first: stop the worker (`docker compose stop worker`, graceful shutdown waits for the job deadline) before replacing it.
 
-## Blocked items and how to unblock
+## Connecting the live services
 1. **Docker daemon.** Not running here. Start Docker (Linux host preferred), confirm with `docker info`, then build the images and run `docker compose up`.
 2. **MongoDB and Redis.** Adapters exist and are tested against fakes. Run the stack or point `MONGODB_URI` and `REDIS_URL` at real servers, then run the integration tests.
 3. **GitHub App.** Not created. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY`, point the webhook at `/api/webhooks/github`. The live client is not yet constructed by `server.ts`.

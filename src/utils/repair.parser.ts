@@ -1,3 +1,4 @@
+import { stripTrailingFence } from "./text.util.js";
 import type {
     FileChange
 } from "../types/repair.types.js";
@@ -13,10 +14,9 @@ export function parseRepair(
     rawOutput: string
 ): ParsedRepair {
 
-    const cleaned = rawOutput
+    const cleaned = stripTrailingFence(rawOutput
         .trim()
-        .replace(/^```(?:json)?\s*/i, "")
-        .replace(/\s*```$/, "")
+        .replace(/^```(?:json)?\s*/i, ""))
         .trim();
 
     const parsed: unknown = JSON.parse(cleaned);

@@ -21,16 +21,16 @@ export function parsePassingTestNames(output: string): string[] {
 
     for (const line of output.split(/\r?\n/)) {
 
-        const match = line.match(/^\s*ok \d+ - (.+?)\s*$/);
+        const match = line.match(/^\s*ok \d+ - (.+)$/);
 
-        const raw = match?.[1];
+        const raw = match?.[1]?.trimEnd();
 
-        if (!raw || /\s+#\s*(skip|todo)\b/i.test(raw)) {
+        if (!raw || /\s#\s*(skip|todo)\b/i.test(raw)) {
 
             continue;
         }
 
-        names.add(raw.replace(/\s+#\s.*$/, "").trim());
+        names.add(raw.replace(/\s#\s.*$/, "").trim());
     }
 
     return [...names];

@@ -1,4 +1,5 @@
-# UNVERIFIED: never run on GitHub. Action pins below were not checked against the registry.
+# Runs on push to main and on pull requests. Actions are pinned to commit SHAs (v4 tags).
+# Not yet run on GitHub: the first run will confirm these steps.
 name: ci
 on:
   push:
@@ -10,20 +11,23 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 26
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run build
       - run: npm run test:unit
       - run: npm audit --omit=dev --audit-level=high
-      - run: npx tsx scripts/secret-scan.ts
+      - run: npx --no-install tsx scripts/secret-scan.ts
       - name: Client typecheck and build
         working-directory: client
         run: |
-          npm ci
-          npx tsc --noEmit
+          npm ci --ignore-scripts
+          npx --no-install tsc --noEmit
           npm run build
+      - name: Client audit
+        working-directory: client
+        run: npm audit --audit-level=high

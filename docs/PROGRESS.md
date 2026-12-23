@@ -1,41 +1,51 @@
 # Progress
 
-Single source of truth for what is done. Status values are copied from `promt_track.txt`.
+Status words used in this file:
 
-Legend: `[x]` COMPLETED, `[~]` PARTIAL, `[ ]` BLOCKED or NOT STARTED.
+- Done: implemented and run on this machine.
+- Built, not connected: implemented and tested with fakes or a local stand-in. The live service was not run.
+- Connected: the live service was run and the contract passed (MongoDB Atlas, Redis).
 
 ## Phases
 
-- [x] Immediate fix: syntax-check.service.ts, tsconfig. Status: COMPLETED
-- [~] Phase 3.7 Repair validation engine. Status: PARTIAL. 1 symlink test skipped (no Developer Mode).
-- [x] Phase 3.8 Bounded retry mechanism. Status: COMPLETED
-- [x] Phase 3.9 Repair report generation. Status: COMPLETED
-- [x] Phase 3.10 End-to-end local integration. Status: COMPLETED
-- [x] Phase 4 Advanced failure classification. Status: COMPLETED
-- [~] Phase 5 Advanced validation and quality gates. Status: PARTIAL. Gate wired into validateRepair; SonarQube path verified against fakes only (no live server); dependency-scan blocked on lockfile-less demo.
-- [~] Phase 6 GitHub and CI/CD integration. Status: PARTIAL. GitHub App not created. FEAT-004: live client, JWT auth and repair-branch push built and tested with a fake transport and a local bare repo; no GitHub App or test repo, live calls never executed.
-- [~] Phase 7 Backend API and database. Status: PARTIAL. Mongo driver adapter and contract suite written; BLOCKED: MongoDB not reachable, verified against fakes only. DATA_STORE=mongo exits 1 when unreachable.
-- [~] Phase 8 Distributed queue and workers. Status: PARTIAL. BullMQ adapter and contract suite written; BLOCKED: Redis not reachable, adapter verified against fake only.
-- [~] Phase 9 Security and observability. Status: PARTIAL. OTLP exporter (0.223.3) wired and tested against a local fake receiver only, no real collector run. Docker daemon not running (docker version exit 1), so DockerSandbox is unit-tested through an injected runner and OS-level isolation is BLOCKED and unverified. Workers are not run as non-root.
-- [~] Phase 10 Dashboard and production deployment. Status: PARTIAL. Dashboard matches the API contract (verified against fakes; client tsc and build exit 0); not run against a live API in a browser; Docker BLOCKED. FEAT-006: Dockerfiles, compose, env examples, CI workflow, secret-scan script and DEPLOYMENT.md written, all UNVERIFIED (Docker daemon not running; only docker compose config -q and the secret scan were executed).
-- [x] Documentation. Status: COMPLETED
+- [x] Immediate fix: syntax checker service and tsconfig coverage. Done.
+- [~] Phase 3.7 Repair validation engine. Done. One symlink test is skipped without Windows Developer Mode.
+- [x] Phase 3.8 Bounded retry mechanism. Done.
+- [x] Phase 3.9 Repair report generation. Done.
+- [x] Phase 3.10 End-to-end local integration. Done. `npm run repair:demo` with real Gemini and Tirion ends in `awaiting_human_approval`.
+- [x] Phase 4 Advanced failure classification. Done.
+- [~] Phase 5 Validation and quality gates. Done locally. SonarQube analysis is built and tested with fakes. No SonarQube server is connected.
+- [~] Phase 6 GitHub and CI/CD integration. Built, not connected. The GitHub client is tested with a fake transport and a local bare repository. No GitHub App is connected.
+- [~] Phase 7 Backend API and database. Repository contract connected to MongoDB Atlas (9 of 9). The API running on MongoDB is not run end to end.
+- [~] Phase 8 Distributed queue and workers. Queue contract connected to Redis (10 of 10). The API and worker running on Redis are not run end to end.
+- [~] Phase 9 Security and observability. Local controls done. Docker sandbox built, not run (no Docker daemon). OTLP export tested with a fake collector.
+- [~] Phase 10 Dashboard and deployment. The dashboard builds and is tested against the API contract with fakes. Dockerfiles, Compose file and CI workflow are written but not run.
+- [x] Documentation. README and docs/ updated to the final status.
+- [x] Code remediation from the SonarQube export: Security S1 to S12 and Reliability R1 to R17 fixed in code and covered by the test suite. A SonarQube rescan has not been run, so the Sonar ratings are not confirmed. See `SONARQUBE_REMEDIATION_REPORT.md`.
+- Maintainability issues (14 in the baseline) are not in the export that was provided, so no changes were made for them.
 
-## Acceptance criteria (promt.txt section 21)
+## Verification snapshot
 
-| Criterion | Status | Note |
+- `npm run typecheck`: passes.
+- `npm run build`: passes.
+- `npm run test:unit`: 522 tests, 519 pass, 3 skipped (two symlink tests and one unique-index check that the in-memory store cannot run).
+- `client`: typecheck and build pass. `npm audit` reports 0 vulnerabilities for root (all dependencies) and client.
+- `demo-repository/src/calculator.js` is unchanged (SHA-256 `147B29D9A7CE9F05450C9E27BE350B7CEADAE5A3688D53376C45D9F4356DD429`).
+
+## Live services
+
+| Area | Status | Needed to connect |
 |---|---|---|
-| Detect a real failed GitHub Actions pipeline | blocked | Webhook verifier and parser done; no GitHub App |
-| Collect relevant failure evidence | done | |
-| Diagnose the failure using Omega | done | |
-| Generate a repair using Tirion | done | |
-| Apply the repair in an isolated workspace | partial | Temp directory; no Docker |
-| Verify syntax, compilation, tests and security | partial | Quality gate wired into validateRepair; SonarQube and dependency-scan not verified live |
-| Retry eligible failures within a fixed budget | done | |
-| Generate a structured repair report | done | |
-| Persist execution history | partial | Memory store only |
-| Create a GitHub pull request | blocked | Live client built and tested with a fake transport only; not constructed by server.ts; no GitHub App |
-| Display the complete execution lifecycle on a dashboard | partial | Dashboard pages and endpoints exist, tested against fakes only |
-| Enforce human approval | done | Approve/reject need the approver role and a matching patch hash |
-| Process concurrent repair jobs safely | partial | In-process locks only |
-| Recover from worker and infrastructure failures | partial | In-process lease requeue only |
-| Deploy successfully to a verified environment | blocked | Deployment files written, UNVERIFIED; nothing built or deployed |
+| MongoDB repository | Connected (contract passes on Atlas) | Nothing for the contract. API on Mongo still needs a run. |
+| Redis queue | Connected (contract passes on Redis) | Nothing for the contract. API and worker on Redis still need a run. |
+| GitHub App | Built, not connected | App ID, private key, webhook secret, test repository |
+| Docker sandbox and Compose | Built, not connected | Docker daemon on a Linux host |
+| SonarQube | Built, not connected | `SONAR_HOST_URL` and `SONAR_TOKEN` |
+| OpenTelemetry collector | Built, not connected | `OTLP_ENDPOINT` |
+| Deployment | Written, not run | A Linux host with Docker |
+
+## Decisions in effect
+
+- The dashboard keeps the API key in `sessionStorage` after validating its format. Moving it to memory-only storage is an option that was not taken.
+- Child processes do not receive `TEMP` or `TMP`. Tests that need a temp directory use the runner's own default.
+- The repair policy gate runs after diagnosis (see `docs/DECISIONS.md`).

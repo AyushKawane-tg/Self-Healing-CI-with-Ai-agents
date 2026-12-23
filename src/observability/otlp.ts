@@ -1,3 +1,4 @@
+import { stripTrailingSlashes } from "../utils/text.util.js";
 import { trace } from "@opentelemetry/api";
 import {
     OTLPTraceExporter
@@ -28,7 +29,7 @@ const TRACES_PATH = "/v1/traces";
 // OTLP_ENDPOINT is a collector base URL such as http://collector:4318. The
 // traces path is appended unless the value already ends with it.
 export function resolveTracesUrl(endpoint: string): string {
-    const trimmed = endpoint.trim().replace(/\/+$/, "");
+    const trimmed = stripTrailingSlashes(endpoint.trim());
     const url = new URL(trimmed);
     if (url.protocol !== "http:" && url.protocol !== "https:") {
         throw new Error("OTLP_ENDPOINT must be an http or https URL");

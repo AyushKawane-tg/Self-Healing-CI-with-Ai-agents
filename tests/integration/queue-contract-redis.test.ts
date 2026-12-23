@@ -18,6 +18,16 @@ import { runQueueContract, type ContractPayload } from "../unit/support/queue-co
 
 const PROBE_TIMEOUT_MS = 1500;
 
+// A hosted Redis can be 200+ ms away, and one reservation makes several calls. A 1 s lease
+// then expires before the ack. 10 s keeps the semantics and tolerates remote latency.
+const LEASE_MS = 10_000;
+
+// Backoff is floor(0.5 * BACKOFF_BASE_MS) = 2000 ms, well above one round trip, so the
+// "not yet retryable" check is meaningful. PAST_BACKOFF_MS waits it out.
+const BACKOFF_BASE_MS = 4000;
+
+const PAST_BACKOFF_MS = 3000;
+
 const url = process.env.REDIS_URL;
 
 async function reachable(): Promise<boolean> {
@@ -69,6 +79,10 @@ if (await reachable()) {
 
     runQueueContract("BullMqJobQueue with real Redis", {
 
+        leaseMs: LEASE_MS,
+
+        pastBackoffMs: PAST_BACKOFF_MS,
+
         create: async options => {
 
             const redis = new Redis(url as string, { maxRetriesPerRequest: 1 });
@@ -83,7 +97,7 @@ if (await reachable()) {
 
                 redis,
 
-                lockMs: 1000,
+                lockMs: LEASE_MS,
 
                 connection: {
 
@@ -107,7 +121,7 @@ if (await reachable()) {
 
                     ...options,
 
-                    backoffBaseMs: 100,
+                    backoffBaseMs: BACKOFF_BASE_MS,
 
                     backoffMaxMs: 10_000,
 
