@@ -5,7 +5,11 @@ import express, {
 
 import type { ApiConfig } from "../config/api.config.js";
 
+import { EventsController, type EventStreamOptions } from "../controllers/events.controller.js";
+
 import { JobsController } from "../controllers/jobs.controller.js";
+
+import { MetricsController } from "../controllers/metrics.controller.js";
 
 import { RepositoriesController } from "../controllers/repositories.controller.js";
 
@@ -29,9 +33,13 @@ import {
 
 import { TokenBucketLimiter, rateLimit } from "./middleware/rate-limit.js";
 
+import { eventsRouter } from "./routes/events.routes.js";
+
 import { healthRouter } from "./routes/health.routes.js";
 
 import { jobsRouter } from "./routes/jobs.routes.js";
+
+import { metricsRouter } from "./routes/metrics.routes.js";
 
 import { repositoriesRouter } from "./routes/repositories.routes.js";
 
@@ -57,6 +65,9 @@ export interface AppDeps {
     deliveries: DeliveryStore;
 
     clock?: () => number;
+
+    // Polling interval and heartbeat for GET /api/events. Defaults apply when omitted.
+    events?: Partial<EventStreamOptions>;
 }
 
 // Builds the Express app without listening. Tests listen on port 0.
@@ -119,6 +130,20 @@ export function createApp(deps: AppDeps): Express {
             "/jobs",
 
             jobsRouter(new JobsController(store, deps.queue, clock))
+        );
+
+        authenticated.use(
+
+            "/metrics",
+
+            metricsRouter(new MetricsController(store, deps.queue, clock))
+        );
+
+        authenticated.use(
+
+            "/events",
+
+            eventsRouter(new EventsController(store, deps.events))
         );
 
         app.use("/api", authenticated);

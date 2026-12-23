@@ -42,6 +42,8 @@ export interface HarnessOptions {
     rateCapacity?: number;
 
     rateRefillPerSecond?: number;
+
+    eventPollMs?: number;
 }
 
 export interface Harness {
@@ -110,7 +112,9 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 
         queue,
 
-        deliveries: new InMemoryDeliveryStore()
+        deliveries: new InMemoryDeliveryStore(),
+
+        events: { pollIntervalMs: options.eventPollMs ?? 1000 }
     });
 
     const server: Server = await new Promise((resolve, reject) => {
