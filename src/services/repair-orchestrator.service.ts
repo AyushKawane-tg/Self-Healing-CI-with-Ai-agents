@@ -16,7 +16,8 @@ import type {
 } from "../types/repair.types.js";
 
 import type {
-    RepairReport
+    RepairReport,
+    ReportModelUsage
 } from "../types/report.types.js";
 
 import type {
@@ -58,6 +59,10 @@ export interface RepairJob {
     diagnosis: Diagnosis;
 
     context: FailureContext;
+
+    
+
+    modelUsage?: ReportModelUsage | null;
 }
 
 // Every side effect is injected, so tests control time, randomness, and the
@@ -324,7 +329,9 @@ async function runInWorkspace(
 
             workspace,
 
-            durationMs: deps.clock() - state.startedAt
+            durationMs: deps.clock() - state.startedAt,
+
+            modelUsage: deps.job.modelUsage ?? null
         });
 
         const reportDir = await deps.persistReport(

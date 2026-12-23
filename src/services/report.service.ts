@@ -32,6 +32,7 @@ import type {
 
 import type {
     RepairReport,
+    ReportModelUsage,
     ReportTestRun
 } from "../types/report.types.js";
 
@@ -83,7 +84,7 @@ const LOG_HEAD_CHARS = 4000;
 const LOG_TAIL_CHARS = 2000;
 
 const MODEL_USAGE_REASON =
-    "Token usage is not returned by the Omega diagnosis run or by the Tirion CLI output, so it is not recorded.";
+    "The Omega diagnosis run reported no token usage and the Tirion CLI output has no usage source, so none is recorded.";
 
 export interface UnifiedDiffResult {
 
@@ -273,6 +274,8 @@ export interface BuildReportInput {
     workspace: Workspace;
 
     durationMs: number;
+
+    modelUsage?: ReportModelUsage | null;
 
     gitCommand?: string;
 }
@@ -480,9 +483,9 @@ export async function buildReport(
 
         durationMs: input.durationMs,
 
-        modelUsage: null,
+        modelUsage: input.modelUsage ?? null,
 
-        modelUsageReason: MODEL_USAGE_REASON,
+        modelUsageReason: input.modelUsage ? null : MODEL_USAGE_REASON,
 
         qualityGates: null
     };

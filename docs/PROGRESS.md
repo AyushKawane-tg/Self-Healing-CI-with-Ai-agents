@@ -16,7 +16,7 @@ Legend: `[x]` COMPLETED, `[~]` PARTIAL, `[ ]` BLOCKED or NOT STARTED.
 - [~] Phase 6 GitHub and CI/CD integration. Status: PARTIAL. GitHub App not created; no live client. FEAT-004: live client, JWT auth and repair-branch push built and tested with a fake transport and a local bare repo; no GitHub App or test repo, live calls never executed.
 - [~] Phase 7 Backend API and database. Status: PARTIAL. Mongo driver adapter and contract suite written; BLOCKED: MongoDB not reachable, verified against fakes only. DATA_STORE=mongo exits 1 when unreachable.
 - [~] Phase 8 Distributed queue and workers. Status: PARTIAL. BullMQ adapter and contract suite written; BLOCKED: Redis not reachable, adapter verified against fake only.
-- [~] Phase 9 Security and observability. Status: PARTIAL. Docker BLOCKED; OTLP collector not configured.
+- [~] Phase 9 Security and observability. Status: PARTIAL. OTLP exporter (0.223.3) wired and tested against a local fake receiver only, no real collector run. Docker daemon not running (docker version exit 1), so DockerSandbox is unit-tested through an injected runner and OS-level isolation is BLOCKED and unverified. Workers are not run as non-root.
 - [~] Phase 10 Dashboard and production deployment. Status: PARTIAL. Dashboard matches the API contract (verified against fakes; client tsc and build exit 0); not run against a live API in a browser; Docker BLOCKED.
 - [x] Documentation. Status: COMPLETED
 

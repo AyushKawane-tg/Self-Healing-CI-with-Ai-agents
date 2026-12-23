@@ -113,7 +113,23 @@ export interface MetricsSummaryDto {
 
     durationSampleSize: number;
 
-    queue: QueueDepthDto;
+    // Rates and latency use the newest attempts (durationSampleSize). Null when the sample is empty.
+    retryRate: number | null;
+
+    validationFailureRate: number | null;
+
+    latencyP50Ms: number | null;
+
+    latencyP95Ms: number | null;
+
+    workerHealth: { heartbeatAgeMs: number | null; reason: string };
+
+    tokenUsage: { inputTokens: number | null; outputTokens: number | null; totalTokens: number | null; sampleSize: number; reason: string | null };
+
+    // Null unless MODEL_PRICING_JSON is set and usage exists.
+    estimatedCostUsd: number | null;
+
+queue: QueueDepthDto;
 
     generatedAt: string;
 }

@@ -15,7 +15,7 @@ import { OpsController } from "../controllers/ops.controller.js";
 
 import { DEFAULT_REPORTS_ROOT } from "../services/report.service.js";
 
-import { MetricsController } from "../controllers/metrics.controller.js";
+import { DURATION_SAMPLE_SIZE, MetricsController } from "../controllers/metrics.controller.js";
 
 import { RepositoriesController } from "../controllers/repositories.controller.js";
 
@@ -148,11 +148,13 @@ export function createApp(deps: AppDeps): Express {
             jobsRouter(new JobsController(store, deps.queue, clock))
         );
 
+        const jobDetails = new JobDetailsController(store, deps.reportsRoot ?? DEFAULT_REPORTS_ROOT);
+
         authenticated.use(
 
             "/jobs",
 
-            jobDetailsRouter(new JobDetailsController(store, deps.reportsRoot ?? DEFAULT_REPORTS_ROOT))
+            jobDetailsRouter(jobDetails)
         );
 
         const ops = new OpsController(store, deps.queue, clock);
@@ -165,7 +167,7 @@ export function createApp(deps: AppDeps): Express {
 
             "/metrics",
 
-            metricsRouter(new MetricsController(store, deps.queue, clock))
+            metricsRouter(new MetricsController(store, deps.queue, clock, () => jobDetails.recentUsage(DURATION_SAMPLE_SIZE)))
         );
 
         authenticated.use(

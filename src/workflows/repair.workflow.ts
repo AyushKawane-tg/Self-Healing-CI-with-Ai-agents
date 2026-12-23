@@ -366,7 +366,9 @@ async function execute(state: RunState): Promise<Decision> {
 
             diagnosis,
 
-            context
+            context,
+
+            modelUsage: diagnosisResult.usage ?? null
         },
 
         config: input.config,

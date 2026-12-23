@@ -1,6 +1,9 @@
 import type {
     FailureCategory
 } from "./failure-context.types.js";
+import type {
+    ReportModelUsage
+} from "./report.types.js";
 
 export type DiagnosisCategory = FailureCategory;
 
@@ -45,6 +48,9 @@ export interface DiagnosisResult {
     diagnosis: Diagnosis | null;
 
     rawOutput: string;
+
+    // Aggregate token usage from RunOutput.usage. Null when the provider reported none.
+    usage?: ReportModelUsage | null;
 
     error: string | null;
 

@@ -30,6 +30,7 @@ import type {
 import { JobNotFoundError } from "../services/job-lifecycle.service.js";
 
 import { hashBytes } from "../utils/hash.util.js";
+import type { ReportModelUsage } from "../types/report.types.js";
 
 // A report file larger than this is refused, so one request cannot load an unbounded file.
 export const MAX_REPORT_FILE_BYTES = 5 * 1024 * 1024;
@@ -298,6 +299,24 @@ export class JobDetailsController {
         }
 
         return report;
+    }
+
+    // Token usage recorded in the newest reports. Reports without usage are skipped.
+    async recentUsage(limit: number): Promise<ReportModelUsage[]> {
+        const page = await this.store.reports.list({ limit, offset: 0 });
+        const usages: ReportModelUsage[] = [];
+        for (const entity of page.items) {
+            const report = await this.readReportJson(entity.jobId).catch(() => null);
+            const usage = report !== null && isObject(report.modelUsage) ? report.modelUsage : null;
+            if (usage !== null) {
+                usages.push({
+                    inputTokens: typeof usage.inputTokens === "number" ? usage.inputTokens : null,
+                    outputTokens: typeof usage.outputTokens === "number" ? usage.outputTokens : null,
+                    totalTokens: typeof usage.totalTokens === "number" ? usage.totalTokens : null
+                });
+            }
+        }
+        return usages;
     }
 
     private async readReportJson(jobId: string): Promise<JsonObject | null> {

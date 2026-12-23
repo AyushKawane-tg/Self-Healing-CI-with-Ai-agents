@@ -20,6 +20,7 @@ import type { RepairJobPayload } from "./domain/repair-job.js";
 
 import { InMemoryDeliveryStore } from "./integrations/github/webhook-guard.js";
 
+import { setupTracing } from "./observability/otlp.js";
 import { logger } from "./utils/logger.js";
 
 import { RepairWorker, type RepairWorkerOptions } from "./workers/repair-worker.js";
@@ -110,6 +111,8 @@ function runServer(
 ): void {
 
     const { store, queue } = infra;
+    // Registers an OTLP exporter only when OTLP_ENDPOINT is set.
+    const tracing = setupTracing(process.env);
     const app = createApp({
 
         config,
@@ -185,7 +188,10 @@ function runServer(
 
         const drain = worker?.stop() ?? Promise.resolve();
 
-        drain.finally(() => infra.close().finally(() => process.exit(0)));
+        drain.finally(() => infra.close()
+            .finally(() => (tracing?.shutdown() ?? Promise.resolve())
+                .catch(() => undefined)
+                .finally(() => process.exit(0))));
     };
 
     process.on("SIGTERM", shutdown);

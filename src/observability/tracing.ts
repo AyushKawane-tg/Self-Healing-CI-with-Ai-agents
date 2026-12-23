@@ -38,8 +38,8 @@ export interface CorrelationAttributes {
 }
 
 // Returns the API tracer. No exporter is registered here, so spans are not
-// recorded or exported until the caller registers a provider. OTLP delivery
-// needs a collector and an exporter package, and it is BLOCKED.
+// recorded or exported until setupTracing (otlp.ts) registers a provider, which
+// happens only when OTLP_ENDPOINT is set. Delivery to a real collector is unverified.
 export function getPipelineTracer(): Tracer {
 
     return trace.getTracer(TRACER_NAME);

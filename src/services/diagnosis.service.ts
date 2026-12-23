@@ -25,8 +25,30 @@ import type {
 } from "../types/failure-context.types.js";
 
 import type {
+    ModelUsage
+} from "@future-agi/omega-core";
+import type {
+    ReportModelUsage
+} from "../types/report.types.js";
+import type {
     DiagnosisResult
 } from "../types/diagnosis.types.js";
+
+// Maps the SDK's aggregate ModelUsage (RunOutput.usage) to the report shape.
+// Null when the provider reported nothing. Reasoning tokens are part of the
+// provider total but not of outputTokens, so they are not folded in here.
+export function toReportUsage(
+    usage: ModelUsage | undefined
+): ReportModelUsage | null {
+    if (usage === undefined) {
+        return null;
+    }
+    return {
+        inputTokens: usage.inputTokens ?? null,
+        outputTokens: usage.outputTokens ?? null,
+        totalTokens: usage.totalTokens ?? null
+    };
+}
 
 export async function diagnoseFailure(
     context: FailureContext
@@ -35,6 +57,7 @@ export async function diagnoseFailure(
     const startTime = Date.now();
 
     let rawOutput = "";
+    let usage: ReportModelUsage | null = null;
 
     try {
 
@@ -78,6 +101,7 @@ Return the diagnosis as a valid JSON object.
         );
 
         rawOutput = contentToText(result.content);
+        usage = toReportUsage(result.usage);
 
         const diagnosis = parseDiagnosis(rawOutput);
 
@@ -123,6 +147,8 @@ Return the diagnosis as a valid JSON object.
 
             rawOutput,
 
+            usage,
+
             error: null,
 
             durationMs: Date.now() - startTime,
@@ -139,6 +165,8 @@ Return the diagnosis as a valid JSON object.
             diagnosis: null,
 
             rawOutput,
+
+            usage,
 
             error: error instanceof Error
                 ? error.message
