@@ -38,14 +38,14 @@ const LOCKFILE_NAMES = new Set([
 
 // A file location with line and column, from a stack frame. Group 1 is the path.
 const LOCATION_PATTERN =
-    /(file:\/\/\/[^\s()]+?|[A-Za-z]:[\\/][^\s()]+?|\/[^\s()]+?):\d+:\d+/g;
+    /(file:\/\/\/(?:[A-Za-z]:)?[^\s():]{1,512}|[A-Za-z]:[\\/][^\s():]{1,512}|\/[^\s():]{1,512}):\d+:\d+/g;
 
 // Module specifiers in import, export from, require and dynamic import.
 const SPECIFIER_PATTERN =
-    /\b(?:from|import|require)\s*\(?\s*["']([^"'\n]+)["']/g;
+    /\b(?:from|import|require)\s*(?:\(\s*)?["']([^"'\n]+)["']/g;
 
 const TEST_FILE_PATTERN =
-    /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
+    /(?:(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\.[cm]?[jt]sx?$)/;
 
 export interface DiscoveredFile {
 

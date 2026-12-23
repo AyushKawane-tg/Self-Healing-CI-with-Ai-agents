@@ -21,12 +21,12 @@ export function parseTapTestNames(output: string): string[] {
 
     for (const line of output.split(/\r?\n/)) {
 
-        const match = line.match(/^\s*(?:not )?ok \d+ - (.+?)\s*$/);
+        const match = line.match(/^\s*(?:not )?ok \d+ - (.+)$/);
 
         if (match?.[1]) {
 
             names.add(
-                match[1].replace(/\s+#\s.*$/, "").trim()
+                match[1].replace(/\s#\s.*$/, "").trim()
             );
         }
     }

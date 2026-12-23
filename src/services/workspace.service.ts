@@ -1,3 +1,4 @@
+import { compareCodeUnits } from "../utils/text.util.js";
 import {
     mkdtemp,
     mkdir,
@@ -107,7 +108,7 @@ export async function listWorkspaceFiles(
 
     await walk(resolve(root), "");
 
-    return files.sort();
+    return files.sort(compareCodeUnits);
 }
 
 export async function createWorkspace(

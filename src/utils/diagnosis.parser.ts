@@ -1,3 +1,4 @@
+import { stripTrailingFence } from "./text.util.js";
 import type {
     Diagnosis
 } from "../types/diagnosis.types.js";
@@ -31,10 +32,9 @@ export function parseDiagnosis(
     rawOutput: string
 ): Diagnosis {
 
-    const cleaned = rawOutput
+    const cleaned = stripTrailingFence(rawOutput
         .trim()
-        .replace(/^```(?:json)?\s*/i, "")
-        .replace(/\s*```$/, "")
+        .replace(/^```(?:json)?\s*/i, ""))
         .trim();
 
     const parsed: unknown = JSON.parse(cleaned);

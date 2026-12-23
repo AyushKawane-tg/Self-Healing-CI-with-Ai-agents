@@ -1,3 +1,4 @@
+import { stripTrailingSlashes } from "../utils/text.util.js";
 import {
     runBounded,
     type BoundedOptions,
@@ -158,7 +159,7 @@ export async function runSonarAnalysis(
 
     const { token } = request;
 
-    const host = request.hostUrl.replace(/\/+$/, "");
+    const host = stripTrailingSlashes(request.hostUrl);
 
     const authorization = `Basic ${Buffer.from(`${token}:`).toString("base64")}`;
 

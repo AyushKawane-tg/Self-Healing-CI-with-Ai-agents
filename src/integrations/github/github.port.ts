@@ -1,3 +1,4 @@
+import { compareCodeUnits } from "../../utils/text.util.js";
 // Port for the GitHub operations the repair pipeline needs. No live client exists
 // yet. A live adapter needs a GitHub App (app ID, private key, installation), which
 // is BLOCKED until that App is created. Tests use fakes or only build requests.
@@ -123,7 +124,7 @@ export function buildInstallationTokenRequest(
 
     return {
 
-        repositories: [...new Set(repositoryNames)].sort(),
+        repositories: [...new Set(repositoryNames)].sort(compareCodeUnits),
 
         permissions: { ...MINIMUM_GITHUB_PERMISSIONS }
     };

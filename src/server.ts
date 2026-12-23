@@ -173,6 +173,36 @@ function runServer(
 
     let stopping = false;
 
+    // Stops the worker, closes infrastructure and flushes tracing. Each step logs its own
+    // failure and the next step still runs, so this promise never rejects.
+    const drainAndExit = async (): Promise<void> => {
+        try {
+            await worker?.stop();
+        } catch (error: unknown) {
+            logger.error("Worker failed to stop cleanly", {
+                reason: error instanceof Error ? error.message : String(error)
+            });
+        }
+
+        try {
+            await infra.close();
+        } catch (error: unknown) {
+            logger.error("Infrastructure failed to close cleanly", {
+                reason: error instanceof Error ? error.message : String(error)
+            });
+        }
+
+        try {
+            await tracing?.shutdown();
+        } catch (error: unknown) {
+            logger.warn("Tracing did not flush before shutdown", {
+                reason: error instanceof Error ? error.message : String(error)
+            });
+        }
+
+        process.exit(0);
+    };
+
     const shutdown = (signal: NodeJS.Signals): void => {
 
         if (stopping) {
@@ -186,12 +216,7 @@ function runServer(
 
         server.close();
 
-        const drain = worker?.stop() ?? Promise.resolve();
-
-        drain.finally(() => infra.close()
-            .finally(() => (tracing?.shutdown() ?? Promise.resolve())
-                .catch(() => undefined)
-                .finally(() => process.exit(0))));
+        void drainAndExit();
     };
 
     process.on("SIGTERM", shutdown);

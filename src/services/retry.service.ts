@@ -1,3 +1,4 @@
+import { trimTrailingBlanks } from "../utils/text.util.js";
 import type {
     RepairErrorKind
 } from "../types/repair.types.js";
@@ -175,7 +176,7 @@ export function normalizeContent(content: string): string {
     return content
         .replace(/\r\n/g, "\n")
         .split("\n")
-        .map(line => line.replace(/[ \t]+$/, ""))
+        .map(line => trimTrailingBlanks(line))
         .join("\n");
 }
 

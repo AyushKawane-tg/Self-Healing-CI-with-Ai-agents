@@ -122,7 +122,7 @@ export function extractFailedTests(
 
         // \u2716 is the failure marker in the Node spec reporter.
         const name = block.match(
-            /^\u2716\s+(.+?)(?:\s+\([\d.]+ms\))?\r?$/m
+            /^\u2716\s+([^\r\n]+)/m
         );
 
         const errorCode = block.match(
@@ -130,16 +130,16 @@ export function extractFailedTests(
         );
 
         const expected = block.match(
-            /^\s*expected:\s*(.+?),?\s*$/m
+            /^[ \t]*expected:[ \t]*([^\r\n]+)/m
         );
 
         const actual = block.match(
-            /^\s*actual:\s*(.+?),?\s*$/m
+            /^[ \t]*actual:[ \t]*([^\r\n]+)/m
         );
 
         failedTests.push({
 
-            name: name?.[1] ?? "Unknown test",
+            name: stripDurationSuffix(name?.[1] ?? "") || "Unknown test",
 
             file: location?.[1] ?? null,
 
@@ -153,11 +153,27 @@ export function extractFailedTests(
 
             errorCode: errorCode?.[1] ?? null,
 
-            expected: expected?.[1] ?? null,
+            expected: valueOrNull(expected?.[1]),
 
-            actual: actual?.[1] ?? null
+            actual: valueOrNull(actual?.[1])
         });
     }
 
     return failedTests;
+}
+
+// Drops a trailing duration such as ' (3.4ms)' from a test title.
+function stripDurationSuffix(title: string): string {
+    return title.trimEnd().replace(/\([\d.]+ms\)$/, "").trimEnd();
+}
+
+// Drops trailing whitespace and one trailing comma from an assertion value.
+function valueOrNull(raw: string | undefined): string | null {
+    if (raw === undefined) {
+        return null;
+    }
+
+    const trimmed = raw.trimEnd();
+
+    return (trimmed.endsWith(",") ? trimmed.slice(0, -1) : trimmed).trimEnd();
 }
