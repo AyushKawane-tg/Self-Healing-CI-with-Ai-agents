@@ -12,6 +12,12 @@ import { generateRepair } from "../services/repair.service.js";
 
 import { runTests } from "../services/test-runner.service.js";
 
+import { loadQualityGateConfig } from "../config/quality-gate.config.js";
+
+import { createDefaultQualityGate } from "../services/quality-gate.service.js";
+
+import { createDefaultSonarDeps } from "../services/sonar-analysis.service.js";
+
 import { validateRepair } from "../services/validation.service.js";
 
 import {
@@ -26,6 +32,14 @@ import type {
 // Wires the workflow to the real providers. Diagnosis uses Omega with Gemini,
 // and repair generation uses Tirion. The rest is local.
 export function createRealWorkflowDeps(): WorkflowDeps {
+
+    // Throws on an unknown validator id in QUALITY_GATE_REQUIRED/OPTIONAL.
+    const qualityGate = createDefaultQualityGate(
+
+        loadQualityGateConfig(),
+
+        createDefaultSonarDeps()
+    );
 
     return {
 
@@ -44,7 +58,7 @@ export function createRealWorkflowDeps(): WorkflowDeps {
             applyRepair(workspace, proposal, context),
 
         validate: (workspace, context, patch, baseline) =>
-            validateRepair(workspace, context, patch, baseline),
+            validateRepair(workspace, context, patch, baseline, { qualityGate }),
 
         persistReport: (jobId, report, patchText) =>
             persistReport(jobId, report, patchText),

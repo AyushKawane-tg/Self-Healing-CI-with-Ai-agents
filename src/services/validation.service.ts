@@ -57,6 +57,10 @@ import {
     logger
 } from "../utils/logger.js";
 
+import type {
+    QualityGate
+} from "./quality-gate.service.js";
+
 const MANIFEST_PATH = "package.json";
 
 const TEST_TIMEOUT_MS = 30000;
@@ -76,6 +80,13 @@ export interface ValidationDeps {
     ) => Promise<AllowlistDecision>;
 
     expectedManifestHash?: string;
+
+    // Runs after every built-in check. A required validator that fails or is
+    // blocked rejects the repair.
+    qualityGate?: QualityGate;
+
+    // Environment passed to the gate. Defaults to process.env.
+    env?: NodeJS.ProcessEnv;
 }
 
 function compareTests(
@@ -599,6 +610,55 @@ export async function validateRepair(
 
                 executionCheck.details
             );
+        }
+
+        // 10. Run the quality gate. The decision is made by the validators,
+        // not by a model.
+
+        if (deps.qualityGate) {
+
+            const gateResult = await deps.qualityGate.runGate({
+
+                workspace,
+
+                failure: context,
+
+                patch,
+
+                baseline: before,
+
+                env: deps.env ?? process.env
+            });
+
+            const rejecting: string[] = [];
+
+            for (const result of gateResult.results) {
+
+                const blocking = result.outcome.status === "failed" ||
+
+                    result.outcome.status === "blocked";
+
+                if (blocking && result.required) {
+
+                    rejecting.push(result.id);
+                }
+
+                checks.push({
+
+                    name: `Quality gate: ${result.id}`,
+
+                    passed: !(blocking && result.required),
+
+                    details: `${result.outcome.status}${result.required ? "" : " (optional)"}: ${result.outcome.reason}`
+                });
+            }
+
+            if (!gateResult.passed) {
+
+                throw new Error(
+                    `Quality gate failed: ${rejecting.join(", ")}`
+                );
+            }
         }
 
         return {
