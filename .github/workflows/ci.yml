@@ -1,0 +1,29 @@
+# UNVERIFIED: never run on GitHub. Action pins below were not checked against the registry.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test:unit
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npx tsx scripts/secret-scan.ts
+      - name: Client typecheck and build
+        working-directory: client
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm run build

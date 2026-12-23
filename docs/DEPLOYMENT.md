@@ -31,7 +31,12 @@ Dashboard: `cd client; npm install; npm run dev` (set `VITE_API_URL` in `client/
 | `TIRION_MODEL` | no | see `.env.example` | Tirion model |
 | `TIRION_TIMEOUT_MS` | no | see `src/providers/tirion.provider.ts` | Tirion run timeout |
 | `API_KEYS` | yes for the API | none (startup refused) | `id:role:secret`, comma separated |
-| `DATA_STORE` | no | `memory` | `memory` only. `mongo` is refused at startup |
+| `DATA_STORE` | no | `memory` | `memory` or `mongo` (needs `MONGODB_URI`; exits 1 if unreachable) |
+| `MONGODB_URI` | for mongo | none | MongoDB connection URI |
+| `QUEUE_BACKEND` | no | `memory` | `memory` or `redis` (needs `REDIS_URL`) |
+| `REDIS_URL` | for redis | none | Redis connection URL |
+| `OTLP_ENDPOINT` | no | none | OTLP collector base URL; spans are exported only when set |
+| `MODEL_PRICING_JSON` | no | none | Placeholder you supply, USD per 1M tokens; cost stays null when unset |
 | `WORKER_ENABLED` | no | enabled | Set `false` to run the API without the worker |
 | `REPAIR_REPOSITORY_ALLOWLIST` | no | none | Repositories the worker may repair. Others end as `manual_review_required` |
 | `API_RATE_LIMIT_CAPACITY` | no | see `src/config/api.config.ts` | Token bucket size per key |
@@ -54,50 +59,40 @@ Defaults marked "see" are defined in the named source file. Retry limits use `RE
 6. **Production hosting.** Not deployed. Provision a Linux server (VM or container host), copy `dist/`, and run `node dist/server.js` with environment variables from a secrets manager.
 7. **Windows Developer Mode.** Needed for the skipped symlink test (`tests/unit/path-and-workspace.test.ts`, "rejects a file symlink"). Enable it in Windows Settings, Privacy & Security, For Developers.
 
-## Dockerfile sketch (not implemented, blocked)
+## Deployment files (all UNVERIFIED)
+None of these files has been built, started or run. The Docker client exists on the authoring machine, but the Docker daemon was not running (`docker info` could not reach the engine). Only `docker compose config -q` was executed (exit 0, static check, with `API_KEYS` set to a dummy value). Nothing here is a production-readiness claim.
 
-```dockerfile
-FROM node:26-slim AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY tsconfig*.json ./
-COPY src ./src
-RUN npm run build
+| File | Purpose |
+|---|---|
+| `Dockerfile.api` | API image, multi-stage, `npm ci`, runs as `node`, `HEALTHCHECK` on `/health`, `WORKER_ENABLED=false` |
+| `Dockerfile.worker` | Same entrypoint (`dist/server.js`) with `WORKER_ENABLED=true`, adds git. The Tirion CLI is not installed; supply it and set `TIRION_EXECUTABLE` |
+| `client/Dockerfile`, `client/nginx.conf` | Dashboard built with Vite, served by non-root nginx on 8080, `/api/` proxied to `api:3000` with buffering off for SSE |
+| `docker-compose.yml` | api, worker, mongo, redis (AOF on), sonarqube, client. Secrets are `${VAR}` references only |
+| `config/env/{development,staging,production}.env.example` | Placeholder values only |
+| `.github/workflows/ci.yml` | typecheck, build, unit tests, `npm audit --omit=dev --audit-level=high`, `scripts/secret-scan.ts`, client tsc and build. Never run on GitHub, action pins unchecked |
+| `scripts/secret-scan.ts` | Repo-local scan of tracked files; prints file and line, never the match |
 
-FROM node:26-slim
-WORKDIR /app
-ENV NODE_ENV=production
-COPY package*.json ./
-RUN npm ci --omit=dev
-COPY --from=build /app/dist ./dist
-USER node
-EXPOSE 3000
-CMD ["node", "dist/server.js"]
-```
+Run (on a Linux host with Docker, UNVERIFIED): `$env:API_KEYS="ops:approver:<secret>"; docker compose up --build`.
 
-## Docker Compose sketch (not implemented, blocked)
+## Secret management
+Keep real values out of git. Provide them through the shell, an untracked `.env`, or the host's secret manager, and reference them from Compose with `${VAR}`. Rotate `API_KEYS`, `GITHUB_WEBHOOK_SECRET`, the GitHub App key and `SONAR_TOKEN` if exposed. Run `npx tsx scripts/secret-scan.ts` before committing.
 
-```yaml
-services:
-  api:
-    build: .
-    env_file: .env
-    ports: ["3000:3000"]
-    depends_on: [mongo, redis]
-  mongo:
-    image: mongo:7
-    volumes: ["mongo-data:/data/db"]
-  redis:
-    image: redis:7
-  sonarqube:
-    image: sonarqube:community
-    ports: ["9000:9000"]
-  dashboard:
-    build: ./client
-    ports: ["8080:80"]
-volumes:
-  mongo-data:
-```
+## Backup and recovery (procedure, UNVERIFIED)
+- **MongoDB.** Schedule `mongodump --uri "$MONGODB_URI" --archive=<file> --gzip` (for example daily, with retention you choose) and copy archives off the host. Restore with `mongorestore --uri ... --archive=<file> --gzip --drop` into a scratch instance first. Run a restore test on a schedule and check job and audit counts. No dump or restore has been run.
+- **Redis.** Compose starts Redis with `--appendonly yes` and a volume. The queue holds in-flight work only; jobs and history live in MongoDB. After a Redis loss, restart the stack and re-enqueue jobs left in a non-terminal state. Recovery of leases has been tested against a fake only.
+- **Reports.** `reports/` holds `report.json` and patches per job. Back it up with the host's volume snapshots if the dashboard needs historic diffs.
 
-`DATA_STORE=mongo` and the BullMQ queue must be implemented before this stack does anything beyond what the memory store already does.
+## Rollback (procedure, UNVERIFIED)
+1. Tag every image with the git SHA (`docker build -t agentic-cicd-api:<sha> -f Dockerfile.api .`) and pin those tags in Compose instead of building in place.
+2. To roll back, set the previous tags and run `docker compose up -d api worker client`.
+3. Database policy: there are no migrations today, only index creation at startup. If a release adds a schema change, make it additive and keep the previous version able to read it. Take a `mongodump` before upgrading.
+4. Drain first: stop the worker (`docker compose stop worker`, graceful shutdown waits for the job deadline) before replacing it.
+
+## Blocked items and how to unblock
+1. **Docker daemon.** Not running here. Start Docker (Linux host preferred), confirm with `docker info`, then build the images and run `docker compose up`.
+2. **MongoDB and Redis.** Adapters exist and are tested against fakes. Run the stack or point `MONGODB_URI` and `REDIS_URL` at real servers, then run the integration tests.
+3. **GitHub App.** Not created. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY`, point the webhook at `/api/webhooks/github`. The live client is not yet constructed by `server.ts`.
+4. **SonarQube.** Needs a project, token and `SONAR_HOST_URL`, `SONAR_TOKEN`, `SONAR_PROJECT_KEY`.
+5. **Tirion in the worker image.** The CLI is not in `Dockerfile.worker`, and the repair workflow clones only the allowlisted repository path the services support.
+6. **Linux host.** Required for any deployment verification. Nothing is deployed.
+7. **Windows Developer Mode.** Needed for the skipped symlink tests.

@@ -17,7 +17,7 @@ Legend: `[x]` COMPLETED, `[~]` PARTIAL, `[ ]` BLOCKED or NOT STARTED.
 - [~] Phase 7 Backend API and database. Status: PARTIAL. Mongo driver adapter and contract suite written; BLOCKED: MongoDB not reachable, verified against fakes only. DATA_STORE=mongo exits 1 when unreachable.
 - [~] Phase 8 Distributed queue and workers. Status: PARTIAL. BullMQ adapter and contract suite written; BLOCKED: Redis not reachable, adapter verified against fake only.
 - [~] Phase 9 Security and observability. Status: PARTIAL. OTLP exporter (0.223.3) wired and tested against a local fake receiver only, no real collector run. Docker daemon not running (docker version exit 1), so DockerSandbox is unit-tested through an injected runner and OS-level isolation is BLOCKED and unverified. Workers are not run as non-root.
-- [~] Phase 10 Dashboard and production deployment. Status: PARTIAL. Dashboard matches the API contract (verified against fakes; client tsc and build exit 0); not run against a live API in a browser; Docker BLOCKED.
+- [~] Phase 10 Dashboard and production deployment. Status: PARTIAL. Dashboard matches the API contract (verified against fakes; client tsc and build exit 0); not run against a live API in a browser; Docker BLOCKED. FEAT-006: Dockerfiles, compose, env examples, CI workflow, secret-scan script and DEPLOYMENT.md written, all UNVERIFIED (Docker daemon not running; only docker compose config -q and the secret scan were executed).
 - [x] Documentation. Status: COMPLETED
 
 ## Acceptance criteria (promt.txt section 21)
@@ -38,4 +38,4 @@ Legend: `[x]` COMPLETED, `[~]` PARTIAL, `[ ]` BLOCKED or NOT STARTED.
 | Enforce human approval | done | Approve/reject need the approver role and a matching patch hash |
 | Process concurrent repair jobs safely | partial | In-process locks only |
 | Recover from worker and infrastructure failures | partial | In-process lease requeue only |
-| Deploy successfully to a verified environment | blocked | Not deployed |
+| Deploy successfully to a verified environment | blocked | Deployment files written, UNVERIFIED; nothing built or deployed |

@@ -1,0 +1,66 @@
+# UNVERIFIED: not started. Secrets come from your shell or an untracked .env via ${VAR}; none are stored here.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      API_KEYS: ${API_KEYS:?set API_KEYS (id:role:secret)}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      DATA_STORE: mongo
+      MONGODB_URI: mongodb://mongo:27017/agentic-cicd
+      QUEUE_BACKEND: redis
+      REDIS_URL: redis://redis:6379
+      OTLP_ENDPOINT: ${OTLP_ENDPOINT:-}
+      MODEL_PRICING_JSON: ${MODEL_PRICING_JSON:-}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mongo
+      - redis
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      API_KEYS: ${API_KEYS:?set API_KEYS (id:role:secret)}
+      DATA_STORE: mongo
+      MONGODB_URI: mongodb://mongo:27017/agentic-cicd
+      QUEUE_BACKEND: redis
+      REDIS_URL: redis://redis:6379
+      REPAIR_REPOSITORY_ALLOWLIST: ${REPAIR_REPOSITORY_ALLOWLIST:-}
+      OMEGA_MODEL_API_KEY: ${OMEGA_MODEL_API_KEY:-}
+      OMEGA_MODEL: ${OMEGA_MODEL:-}
+      TIRION_EXECUTABLE: ${TIRION_EXECUTABLE:-}
+      SONAR_HOST_URL: http://sonarqube:9000
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+      OTLP_ENDPOINT: ${OTLP_ENDPOINT:-}
+    depends_on:
+      - mongo
+      - redis
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+  sonarqube:
+    image: sonarqube:community
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+  client:
+    build:
+      context: ./client
+    ports:
+      - "8080:8080"
+    depends_on:
+      - api
+volumes:
+  mongo-data:
+  redis-data:
+  sonar-data:

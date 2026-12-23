@@ -1,0 +1,29 @@
+# UNVERIFIED: never built. Same entrypoint as the API (src/server.ts) with the worker enabled.
+# The worker needs git to clone and the Tirion CLI to generate repairs. Tirion is NOT installed here;
+# supply it through your own image layer or a mounted path and set TIRION_EXECUTABLE.
+FROM node:26-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY tsconfig.json tsconfig.build.json ./
+COPY src ./src
+RUN npm run build
+
+FROM node:26-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+ENV NODE_ENV=production \
+    PORT=3001 \
+    WORKER_ENABLED=true
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=build /app/dist ./dist
+# Reports and workspaces are written under the working directory.
+RUN mkdir -p /app/reports && chown -R node:node /app/reports
+USER node
+EXPOSE 3001
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "dist/server.js"]

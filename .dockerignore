@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+.env
+.env.*
+!.env.example
+.git
+reports
+.agents
+.omega
+dist
+client/dist
+demo-repository
+tests
